@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小工具工作台</title>
+<style>
+  :root{
+    --bg:#f6f3ee; --paper:#fffdfa; --ink:#1f2a2e; --muted:#6b7478; --line:#e4ddd2;
+    --accent:#1f6f5c; --accent-soft:#e3f0ec; --warn:#a8641b; --warn-soft:#f7ecdc; --star:#d99a1e;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.55}
+  .wrap{max-width:1180px;margin:0 auto;padding:36px 20px 60px}
+  header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px}
+  .eyebrow{font-size:12px;letter-spacing:.18em;color:var(--accent);font-weight:700}
+  h1{margin:4px 0 6px;font-size:30px;letter-spacing:.02em}
+  .sub{margin:0;color:var(--muted);font-size:14px}
+  .count{font-size:13px;color:var(--muted);white-space:nowrap}
+  .count b{color:var(--ink);font-size:22px;margin-right:2px}
+
+  .bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0 14px;border-bottom:1px solid var(--line);margin-bottom:22px}
+  .search{display:flex;gap:10px;align-items:center}
+  .search input{flex:1;font:inherit;font-size:15px;padding:11px 14px 11px 40px;border:1px solid var(--line);
+    border-radius:10px;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%236b7478' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='m13 13 4 4'/%3E%3C/svg%3E") 13px 50% no-repeat;outline:none}
+  .search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .toggle{font:inherit;font-size:13px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);cursor:pointer;white-space:nowrap;color:var(--ink)}
+  .toggle[aria-pressed="true"]{border-color:var(--star);background:#fbf1dc}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .chip{font:inherit;font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--paper);cursor:pointer;color:var(--ink)}
+  .chip span{color:var(--muted);margin-left:4px;font-size:12px}
+  .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .chip[aria-pressed="true"] span{color:#c9d1d3}
+
+  section{margin-bottom:30px}
+  section h2{font-size:16px;margin:0 0 12px;display:flex;align-items:baseline;gap:8px}
+  section h2 small{font-weight:400;color:var(--muted);font-size:13px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:16px 16px 14px;display:flex;flex-direction:column;gap:8px;transition:border-color .15s, box-shadow .15s}
+  .card:hover{border-color:#cfc6b8;box-shadow:0 4px 14px rgba(40,30,10,.06)}
+  .top{display:flex;align-items:flex-start;gap:8px}
+  .name{font-weight:700;font-size:16px;flex:1;margin:0}
+  .star{border:0;background:none;cursor:pointer;font-size:18px;line-height:1;color:#cbc3b6;padding:2px}
+  .star.on{color:var(--star)}
+  .file{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--muted);word-break:break-all}
+  .desc{font-size:14px;margin:0;color:#334044;flex:1}
+  .badges{display:flex;flex-wrap:wrap;gap:6px}
+  .badge{font-size:11px;padding:2px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent)}
+  .badge.old{background:var(--warn-soft);color:var(--warn)}
+  .url{display:flex;align-items:center;gap:6px;font-size:12px;background:#f3efe8;border-radius:8px;padding:6px 8px}
+  .url a{color:var(--accent);text-decoration:none;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .url a:hover{text-decoration:underline}
+  .copy{border:0;background:none;cursor:pointer;color:var(--muted);font-size:12px;padding:2px 4px;white-space:nowrap}
+  .copy:hover{color:var(--ink)}
+  .actions{display:flex;gap:8px}
+  .btn{flex:1;font:inherit;font-size:13px;text-align:center;text-decoration:none;padding:8px 10px;border-radius:8px;cursor:pointer;border:1px solid var(--accent)}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.primary:hover{background:#185a4a}
+  .btn.ghost{background:transparent;color:var(--accent)}
+  .btn.ghost:hover{background:var(--accent-soft)}
+  .btn[disabled]{opacity:.6;cursor:wait}
+  .empty{text-align:center;color:var(--muted);padding:50px 0}
+  mark{background:#fde9a8;color:inherit;border-radius:2px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;
+    font-size:14px;padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:.2s;max-width:90vw}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+  footer{color:var(--muted);font-size:12px;text-align:center;margin-top:30px}
+  @media (max-width:600px){h1{font-size:24px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">TOOL HUB · pratice</div>
+      <h1>小工具工作台</h1>
+      <p class="sub">需要哪個工具，在這裡找：可以直接開網頁使用，也可以下載 HTML 帶走。</p>
+    </div>
+    <div class="count"><b id="shown">0</b> / <span id="total">0</span> 個工具</div>
+  </header>
+
+  <div class="bar">
+    <div class="search">
+      <input id="q" type="search" placeholder="搜尋工具名稱、用途或檔名，例如：回購、塞券、EDM、CSV" autocomplete="off">
+      <button id="favOnly" class="toggle" aria-pressed="false">★ 只看常用</button>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <main id="list"></main>
+  <footer>線上連結前綴：<span id="baseTxt"></span>　·　下載的 HTML 是線上目前的版本</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const BASE = "https://kaguya890825.github.io/pratice/";
+const RAW  = "https://raw.githubusercontent.com/kaguya890825/pratice/main/";
+
+const CATS = [
+  {id:"member", name:"會員分析・回購", note:"回購、購買週期、NAPL、價格帶、共購"},
+  {id:"coupon", name:"塞券・名單比對", note:"TA 名單、受眾追蹤、拆包、勾稽"},
+  {id:"report", name:"報表・回填・點數", note:"EC 報表摘要、YOY、成效回填、點數換算"},
+  {id:"schedule", name:"排程・甘特圖", note:"大B、封閉式行銷、電子報排程"},
+  {id:"content", name:"EDM・活動頁・修圖", note:"EDM 製作、活動頁入稿、新會員頁"},
+  {id:"file", name:"檔案處理", note:"Excel 合併、CSV 轉檔"},
+  {id:"other", name:"其他", note:"個人用途與舊版工作台"}
+];
+
+const TOOLS = [
+  // 會員分析・回購
+  {f:"repurchase_dashboard.html", n:"回購／再購分析儀表板", c:"member", tags:["v6.2","儀表板"],
+   d:"上傳訂單明細，依全站與各品類拆出跨年度回購、當年度回購、再回購會員；可記住歷史資料，跨年比較。"},
+  {f:"repurchase_Insight.html", n:"回購 Insight 分析工作台", c:"member", tags:["分析工作台"],
+   d:"從訂單明細看各品類新舊客 YoY、排除因素驗證、回購會員買什麼、留存去向、首購 30/60/90 天轉換與價格結構，找出變化主因。"},
+  {f:"analyst.html", n:"回購 vs 未回購分析器", c:"member", tags:["自動摘要","匯出Excel"],
+   d:"上傳兩個年度的會員與訂單檔，算出整體／自營／轉單的訂單價、品類與回購拆解，並自動寫好觀察摘要。"},
+  {f:"member-analyze.html", n:"2027 會員健檢", c:"member", tags:["簡報式頁面"],
+   d:"2027 會員健檢結果頁：全站與各品類的人數、營收、新舊客回購率、訂單價變化與目標差距一覽。"},
+  {f:"member_analysis.html", n:"購買週期試算台", c:"member", tags:["NAPL"],
+   d:"上傳含會員編號與訂單日期的明細，算出全體會員的購買間隔與購物週期，作為 NAPL 分群依據。"},
+  {f:"napl_analyzer.html", n:"NAPL 分群計算器", c:"member", tags:["NAPL","分群"],
+   d:"上傳訂單明細，自動算出購物週期，並把每位會員分到 N／A／P／L／Sealed 等群，可下載明細。"},
+  {f:"price_band_dashboard.html", n:"訂單價格帶分析儀表板", c:"member", tags:["儀表板","價格帶"],
+   d:"讀取 Looker 匯出的訂單明細，依每張母訂單金額分價格帶，看人數、筆數、金額與平均訂單價。"},
+  {f:"price_band_tool.html", n:"價格帶自動生成工具", c:"member", tags:["價格帶"],
+   d:"自訂價格帶區間，幫每筆訂單標上價格帶，並產出各價格帶的彙總統計 Excel。"},
+  {f:"nine-grid-order-price.html", n:"九宮格訂單價分析工具", c:"member", tags:["九宮格","簡報備註"],
+   d:"從九宮格總表、有購類別1-2 與分群商品明細，逐步拆解訂單價與客單價，產出小卡文字與講者備註。"},
+  {f:"category_crossref.html", n:"品類共購比對工具", c:"member", tags:["共購"],
+   d:"選定一個品類，看同一張母訂單裡還一起買了哪些品類，以及各自的訂單數、占比、金額與數量。"},
+  {f:"purchase_association.html", n:"購買關聯分析工具", c:"member", tags:["共購","跨層級"],
+   d:"指定「類別1-2＋類別2」組合（如中文書×人文史哲），看這些訂單裡還買了哪些其他類別或商品。"},
+  {f:"list_matching_tool.html", n:"名單邏輯比對工具", c:"member", tags:["包含/排除","回流客"],
+   d:"設定多份名單為「必須包含」或「必須排除」，算出符合條件的會員（如回流客），並帶出各名單的消費欄位加總。"},
+
+  // 塞券・名單比對
+  {f:"coupon-ab-tool.html", n:"塞券成效 × 對照組檢視", c:"coupon", tags:["A/B","給品類PM"],
+   d:"上傳 TA 實驗組／對照組名單與期間有購明細，比對購買率、達門檻率、人均業績，算出增量業績與顯著性並產出摘要。"},
+  {f:"ta-builder.html", n:"受眾建議工作台（TA Builder）", c:"coupon", tags:["TA1/TA2/TA3","MCH"],
+   d:"輸入品牌或活動關鍵字，搜尋商品品類（MCH）與 CRM 會員標籤，組出 TA1／TA2／TA3 受眾。"},
+  {f:"MEMBER_DATA_RESEARCH.html", n:"受眾狀態追蹤工具", c:"coupon", tags:["Google Sheet同步"],
+   d:"上傳受眾名單，同時比對訂單明細與用券狀況，標記觀察區間，結果可一鍵同步到 Google Sheet 長期追蹤。"},
+  {f:"dataSplit.html", n:"名單拆包工具", c:"coupon", tags:["九宮格","拆包"],
+   d:"上傳會員名單，依分群欄位與條件一次拆成多包（如消費級距×消費天數），下載 Excel 或 ZIP。"},
+  {f:"member_category_mapper.html", n:"會員名單 × 商品分類比對工具", c:"coupon", tags:["v2.3"],
+   d:"依會員編號比對受眾名單與購買明細，按類別1-2／類別2／類別3／26碼／商品彙總去重後的購買人數與訂單數。"},
+  {f:"member_order_mapper.html", n:"會員訂單勾稽比對工具", c:"coupon", tags:["首購","用券"],
+   d:"依序上傳會員名單、訂單、用券、商品明細，逐層勾稽，找出每位會員首筆訂單及其用券與購買商品。"},
+  {f:"order_coupon_matcher.html", n:"訂單 × 用券明細比對", c:"coupon", tags:["用券"],
+   d:"依訂單號碼比對訂單明細與用券明細，標記有用券／無用券，輸出結果 Excel。"},
+  {f:"overlap_tool.html", n:"名單重疊比對工具", c:"coupon", tags:["重疊"],
+   d:"比對來源名單與對照名單，拆出重疊與不重疊名單，並用儀表板顯示人數。"},
+  {f:"data_matcher.html", n:"資料比對工具", c:"coupon", tags:["一對一","一對多"],
+   d:"兩份以上 Excel／CSV 依共同欄位比對，可多輪串接，或一份主表對多份名單看重疊；附比對前清理選項。"},
+
+  // 報表・回填・點數
+  {f:"bo_report.html", n:"EC 會員行銷觀測報表 摘要產生器", c:"report", tags:["EC報表","自動摘要"],
+   d:"丟入每月來源檔，自動算出四項指標、YTD 前10% 貢獻、卡別與品類成長衰退 Top2，寫出可直接貼上的摘要。"},
+  {f:"bo-report2.html", n:"品類 YOY 主類別說明產生器", c:"report", tags:["EC報表","YOY"],
+   d:"上傳各品類的中類或商品明細，算出本期與去年同期差額，找出帶動成長或衰退的主類別與商品並產生說明文字。"},
+  {f:"yoy_report.html", n:"檔期 YOY 報告產生器", c:"report", tags:["檔期","匯出Excel"],
+   d:"上傳類別 YOY 檔與商品明細，產出總覽＋摘要與類別1-2／2／3 YOY 一覽，下載的 Excel 上傳 Google Sheet 不跑版。"},
+  {f:"closed_loop_filler2.html.html", n:"封閉式行銷成效回填工具", c:"report", tags:["SMS/EDM/APP","回填"],
+   d:"把點擊發送統計與封閉式行銷成效數字，回填到各月份設定檔的 SMS／EDM／APP 分頁，前後自動檢查並出報告。"},
+  {f:"Social-Media-Performance-Mapping-Backfill-Tool.html", n:"自媒體成效 Mapping 回填工具", c:"report", tags:["自媒體","回填"],
+   d:"名單 × 訂單明細 × 會員加入日，回填 RAW DATA_EDM／APP／SMS 的金額、訂單數、購買人數與新舊會員拆分。"},
+  {f:"campaign_sales_mapping.html", n:"檔期商品銷售比對", c:"report", tags:["26碼","含會員編號"],
+   d:"上傳檔期商品清單與 EC 訂單銷售檔，自動抓 26碼、去重，算出清單商品在期間內的銷售（含購買會員）。"},
+  {f:"mapping.html", n:"檔期商品銷售比對（舊版）", c:"report", tags:["26碼"], old:true,
+   d:"與上一個工具相同用途的早期版本，不讀取會員編號欄位。"},
+  {f:"points-calculator2.html", n:"EC 點數活動計算工具", c:"report", tags:["Ver.8","常態/專案"],
+   d:"依「常態活動」或「專案特談活動」計算訂單的點數回饋（含圖書首購），可一次下載各活動的 Excel。"},
+  {f:"points-calculator.html", n:"點數換算小工具", c:"report", tags:["卡別倍率"],
+   d:"上傳 EC 訂單明細，依卡別倍率與活動倍數算出每筆訂單、每位會員的加贈點數，可設定封頂。"},
+  {f:"clawmachine_orderdetail.html", n:"「驚喜任你抓」代幣結算工具", c:"report", tags:["活動結算"],
+   d:"依單筆訂單實付金額換算代幣兌換券數（上限 5 枚），按會員彙總並排除已派獎訂單，產生兩份清單。"},
+
+  // 排程・甘特圖
+  {f:"big-b-scheduler.html", n:"大B 自動排程工具", c:"schedule", tags:["版位排程","Google Sheet"],
+   d:"貼上專案清單，自動排成大B版位色塊波段，一鍵連底色複製到 Google Sheet，並可核對走期總表。"},
+  {f:"closed-marketing-gantt.html", n:"封閉式行銷甘特圖產生器", c:"schedule", tags:["月曆頁籤"],
+   d:"上傳含「月曆」頁籤的 Excel，依月份自動產生整張甘特圖，複製後直接貼進 Excel 或 Google 試算表。"},
+  {f:"edm-apppush-sms.html", n:"作業流程公告版（列標示版）", c:"schedule", tags:["04.綜效資源表"],
+   d:"沿用「04.綜效資源表」色碼呈現每月 EDM／APP／SMS 排程；全會員 EDM、公眾 APP 等列固定位置並加底色方便辨識。"},
+  {f:"close-market-calender.html", n:"作業流程公告版（原版）", c:"schedule", tags:["04.綜效資源表"], old:true,
+   d:"作業流程公告版的前一版，同樣可上傳下月 .xlsx 更新並複製表格，但沒有固定列標示。"},
+  {f:"omi_edm_schedule.html", n:"電子報排程自動產生工具", c:"schedule", tags:["OMI定刊/特刊"],
+   d:"上傳每月重點活動排程表、選月份，依規則自動產生定刊／特刊排程（避開假日），匯出 Excel。"},
+
+  // EDM・活動頁・修圖
+  {f:"edm-make.html", n:"EDM 製作工具｜整合版", c:"content", tags:["範本","發信檢查"],
+   d:"共用區塊系統：套範本 → 改內容 → 即時預覽 → 通過發信檢查後複製 HTML；可存自己的範本。"},
+  {f:"eslite_fill_tool_v3_beta85.html", n:"誠品活動頁／EDM 自動入稿工具", c:"content", tags:["v3.9 beta85"],
+   d:"上傳設計師空版 HTML，產出入稿 Excel；填完上傳即產出完整活動頁或 EDM，也能把活動頁轉成 EDM。"},
+  {f:"eslite-merge-tool.html", n:"誠品活動頁入稿合併工具", c:"content", tags:["商品<li>"],
+   d:"貼上活動頁範本與商品資料，逐筆套進 <li> 範本並保留原排版，產出可直接貼回的完整程式碼。"},
+  {f:"newmember_Demo.html", n:"新會員活動頁 Demo", c:"content", tags:["多種風格","可編輯"],
+   d:"新會員大禮包活動頁示意，可切換 10 種視覺風格、直接改標題金額與輪播設定。"},
+  {f:"membership_v2.html", n:"新會員活動頁｜雙風格示意", c:"content", tags:["桌機/手機"], old:true,
+   d:"新會員活動頁較早的雙風格版本（手帳拼貼、書香綠），可編輯文字、調整間距並匯出 HTML。"},
+  {f:"PHOTO.html", n:"修圖小工具", c:"content", tags:["PSD","去背"],
+   d:"瀏覽器內修圖：支援 JPG／PNG／PSD、圖層、去背、修補、濾鏡、裁切與加字，適合 Banner 與 EDM 圖片。"},
+
+  // 檔案處理
+  {f:"Excel_plus.html", n:"Excel 合併工具", c:"file", tags:["去重","重疊統計"],
+   d:"把多個 Excel／CSV 依欄位名稱合併成一份，可標註來源、依鍵值去重，並統計各來源之間的重疊。"},
+  {f:"excel_merger.html", n:"合併簿：Excel 合併與線上編輯", c:"file", tags:["線上編輯"],
+   d:"把多份 Excel 疊成一本，可在網頁上直接點選編輯儲存格、增刪欄列後下載。"},
+  {f:"csv-excel-converter.html", n:"CSV ⇄ Excel 轉檔工具", c:"file", tags:["Big5","批次"],
+   d:"CSV 與 Excel 雙向轉檔，支援 UTF-8／Big5 與多檔批次，全部打包下載。"},
+  {f:"csvtobom.html", n:"CSV 加 BOM 轉檔工具", c:"file", tags:["防亂碼"],
+   d:"把 UTF-8 CSV 加上 BOM，讓 Excel 直接開啟中文不會變亂碼；可批次處理。"},
+
+  // 其他
+  {f:"tokyo-3d-trip.html", n:"東京冬日小旅行 1.22–1.26", c:"other", tags:["旅遊"],
+   d:"東京行程網站：每日行程地圖、倒數計時與日圓台幣匯率換算。"},
+  {f:"index.html", n:"台股每日雷達", c:"other", tags:["需 API Key"],
+   d:"用 Claude AI 搜尋並分析台股個股資料的每日儀表板，需自行輸入 Anthropic API Key。"},
+  {f:"tool-hub.html", n:"工具工作台（舊版）", c:"other", tags:["起手指令"], old:true,
+   d:"舊版工作台，收錄給 Claude 用的起手指令範本，可複製後貼回對話使用。"}
+];
+
+const SIZES = {"Excel_plus.html":904970,"MEMBER_DATA_RESEARCH.html":50160,"PHOTO.html":245756,"Social-Media-Performance-Mapping-Backfill-Tool.html":63371,"analyst.html":351407,"big-b-scheduler.html":80142,"bo-report2.html":31935,"bo_report.html":42151,"campaign_sales_mapping.html":28161,"category_crossref.html":21335,"clawmachine_orderdetail.html":26486,"close-market-calender.html":27593,"closed-marketing-gantt.html":32151,"closed_loop_filler2.html.html":65365,"coupon-ab-tool.html":31997,"csv-excel-converter.html":17748,"csvtobom.html":13918,"dataSplit.html":34646,"data_matcher.html":59636,"edm-apppush-sms.html":30870,"edm-make.html":447434,"eslite-merge-tool.html":10798,"eslite_fill_tool_v3_beta85.html":243275,"excel_merger.html":21035,"index.html":34684,"list_matching_tool.html":34305,"mapping.html":24882,"member-analyze.html":21557,"member_analysis.html":913833,"member_category_mapper.html":42704,"member_order_mapper.html":41165,"membership_v2.html":20272,"napl_analyzer.html":37391,"newmember_Demo.html":92895,"nine-grid-order-price.html":41050,"omi_edm_schedule.html":41907,"order_coupon_matcher.html":18372,"overlap_tool.html":18821,"points-calculator.html":25144,"points-calculator2.html":73139,"price_band_dashboard.html":120990,"price_band_tool.html":23599,"purchase_association.html":39262,"repurchase_Insight.html":61591,"repurchase_dashboard.html":246599,"ta-builder.html":401044,"tokyo-3d-trip.html":192021,"tool-hub.html":42076,"yoy_report.html":73096};
+
+/* ---------- state ---------- */
+let cat = "all", favOnly = false, favs = new Set();
+try { favs = new Set(JSON.parse(localStorage.getItem("toolhub-favs") || "[]")); } catch(e){}
+function saveFavs(){ try { localStorage.setItem("toolhub-favs", JSON.stringify([...favs])); } catch(e){} }
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const urlOf = f => BASE + encodeURIComponent(f);
+const fmtSize = b => b >= 1048576 ? (b/1048576).toFixed(1)+" MB" : Math.round(b/1024)+" KB";
+function hl(text, q){
+  const t = esc(text); if(!q) return t;
+  const qe = esc(q).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  return t.replace(new RegExp(qe,"gi"), m => "<mark>"+m+"</mark>");
+}
+
+$("#baseTxt").textContent = BASE;
+$("#total").textContent = TOOLS.length;
+
+/* ---------- chips ---------- */
+function renderChips(){
+  const all = [{id:"all", name:"全部", count:TOOLS.length}]
+    .concat(CATS.map(c => ({...c, count:TOOLS.filter(t => t.c === c.id).length})));
+  $("#chips").innerHTML = all.map(c =>
+    `<button class="chip" data-cat="${c.id}" aria-pressed="${cat===c.id}">${esc(c.name)}<span>${c.count}</span></button>`).join("");
+}
+$("#chips").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if(!b) return;
+  cat = b.dataset.cat; renderChips(); render();
+});
+$("#favOnly").addEventListener("click", e => {
+  favOnly = !favOnly; e.currentTarget.setAttribute("aria-pressed", favOnly); render();
+});
+$("#q").addEventListener("input", render);
+
+/* ---------- list ---------- */
+function card(t, q){
+  const url = urlOf(t.f);
+  const badges = (t.old ? ['<span class="badge old">舊版</span>'] : [])
+    .concat(t.tags.map(x => `<span class="badge">${hl(x,q)}</span>`)).join("");
+  return `<article class="card">
+    <div class="top">
+      <h3 class="name">${hl(t.n,q)}</h3>
+      <button class="star ${favs.has(t.f)?"on":""}" data-fav="${esc(t.f)}" title="加入常用" aria-label="加入常用">★</button>
+    </div>
+    <div class="file">${hl(t.f,q)} · ${fmtSize(SIZES[t.f]||0)}</div>
+    <p class="desc">${hl(t.d,q)}</p>
+    <div class="badges">${badges}</div>
+    <div class="url"><a href="${url}" target="_blank" rel="noopener">${esc(url)}</a>
+      <button class="copy" data-copy="${esc(url)}">複製連結</button></div>
+    <div class="actions">
+      <a class="btn primary" href="${url}" target="_blank" rel="noopener">開啟工具</a>
+      <button class="btn ghost" data-dl="${esc(t.f)}">下載 HTML</button>
+    </div>
+  </article>`;
+}
+
+function render(){
+  const q = $("#q").value.trim();
+  const ql = q.toLowerCase();
+  const match = t => (cat === "all" || t.c === cat) && (!favOnly || favs.has(t.f)) &&
+    (!ql || [t.n, t.f, t.d, CATS.find(c=>c.id===t.c).name, ...t.tags].join(" ").toLowerCase().includes(ql));
+  const hits = TOOLS.filter(match);
+  $("#shown").textContent = hits.length;
+  if(!hits.length){
+    $("#list").innerHTML = `<div class="empty">${favOnly && !favs.size ? "還沒有常用工具，點卡片右上角的 ★ 加入。" : "沒有符合的工具，換個關鍵字試試。"}</div>`;
+    return;
+  }
+  // favourites float to the top within each section
+  const order = arr => arr.slice().sort((a,b) => favs.has(b.f) - favs.has(a.f));
+  $("#list").innerHTML = CATS.map(c => {
+    const items = order(hits.filter(t => t.c === c.id)); if(!items.length) return "";
+    return `<section><h2>${esc(c.name)} <small>${esc(c.note)} · ${items.length}</small></h2>
+      <div class="grid">${items.map(t => card(t, q)).join("")}</div></section>`;
+  }).join("");
+}
+
+/* ---------- actions ---------- */
+let toastTimer;
+function toast(msg){
+  const el = $("#toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+async function copyText(text){
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch(e){
+    const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta);
+    ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch(_){}
+    ta.remove(); return ok;
+  }
+}
+
+async function fetchBlob(url){
+  const r = await fetch(url, {cache:"no-store"});
+  if(!r.ok) throw new Error(r.status);
+  return r.blob();
+}
+
+async function download(file, btn){
+  btn.disabled = true; const label = btn.textContent; btn.textContent = "下載中…";
+  try{
+    let blob;
+    try { blob = await fetchBlob(urlOf(file)); }
+    catch(e){ blob = await fetchBlob(RAW + encodeURIComponent(file)); }
+    const html = new Blob([blob], {type:"text/html;charset=utf-8"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(html); a.download = file;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast("已下載 " + file);
+  }catch(e){
+    window.open(urlOf(file), "_blank", "noopener");
+    toast("無法直接下載，已開啟工具頁面：請按 Ctrl+S（Mac 為 ⌘+S）另存 HTML");
+  }finally{
+    btn.disabled = false; btn.textContent = label;
+  }
+}
+
+$("#list").addEventListener("click", async e => {
+  const fav = e.target.closest("[data-fav]");
+  if(fav){ const f = fav.dataset.fav; favs.has(f) ? favs.delete(f) : favs.add(f); saveFavs(); render(); return; }
+  const cp = e.target.closest("[data-copy]");
+  if(cp){ toast(await copyText(cp.dataset.copy) ? "已複製連結" : "複製失敗，請手動選取連結"); return; }
+  const dl = e.target.closest("[data-dl]");
+  if(dl){ download(dl.dataset.dl, dl); }
+});
+
+renderChips(); render();
+</script>
+</body>
+</html>
