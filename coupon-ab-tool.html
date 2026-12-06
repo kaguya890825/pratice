@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>塞券成效對照工具</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 冷靜、精準的工作工具，像報社圖表組的對照表
+   IDEA: 實驗室對照記錄表：左邊實驗、右邊對照，差異一眼看到
+   PICTURE: 工具本身；結果區以薄荷色數字欄 + 成對長條呈現實驗 vs 對照
+   COLOUR and TYPE: 黑白 + 一塊薄荷綠；Space Grotesk 數字 + Inter / Noto Sans TC
+   LAYOUT: 三步驟上傳設定 → 結果（數字欄｜成對長條）→ 比較表 → 明細 → 給 PM 的文字 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0d0d);--ink:light-dark(#111,#f0f0f0);--mute:light-dark(#5f5f5f,#a0a0a0);--line:light-dark(#e2e2e2,#2b2b2b);--soft:light-dark(#f5f5f5,#181818);--field:light-dark(#b8f5d0,#0f2a1f);--fink:light-dark(#06301b,#b8f5d0);--ctrl:light-dark(#c2c2c2,#5a5a5a);--warn:light-dark(#9a3a00,#ffb38a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Space Grotesk","Noto Sans TC",sans-serif;line-height:1.1;text-wrap:balance}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid #2fbf71;outline-offset:2px}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top h1{font-size:clamp(30px,4vw,44px);margin:0 0 8px}
+.top p{margin:0;color:var(--mute);max-width:68ch}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--ink);background:transparent;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--ink);color:var(--bg)}.btn:disabled{opacity:.4;cursor:default}
+.note{font-size:13px;color:var(--mute)}
+</style>
+<header class="band top"><div class="wrap">
+  <h1>塞券成效 × 對照組檢視</h1>
+  <p>上傳 TA 實驗組／對照組名單和 Looker 期間有購明細，自動比對每個 TA 在塞券品類與全站的購買率、達門檻率、人均業績，並算出增量業績與顯著性，產出可以直接貼給品類 PM 的摘要。</p>
+  <div class="acts"><button class="btn" id="bSample">載入範例資料</button><button class="btn" id="bClear">全部清除</button></div>
+  <p class="note" id="sampleNote" hidden>目前顯示的是範例資料（隨機產生），上傳自己的檔案前請先按「全部清除」。</p>
+</div></header>
+
+<style>
+.steps{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}
+.card{border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2vw,22px)}
+.card h2{font-size:20px;margin:0 0 4px;display:flex;gap:10px;align-items:baseline}
+.card h2 i{font-style:normal;font-size:13px;color:var(--mute);font-family:Inter,sans-serif;font-weight:400}
+.drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;cursor:pointer;margin:12px 0;color:var(--mute)}
+.drop.on,.drop:hover{border-color:var(--ink);color:var(--ink)}.drop input{display:none}
+.fc{border-top:1px solid var(--line);padding:12px 0}
+.fh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.fh b{font-weight:600;overflow-wrap:anywhere}.fh span{font-size:13px;color:var(--mute)}
+.x{margin-left:auto;background:none;border:0;color:var(--mute);cursor:pointer;min-height:44px;text-decoration:underline}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px 12px}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+select,input,textarea{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--soft);color:var(--ink);width:100%}
+.empty{color:var(--mute);font-size:14px;margin:8px 0}
+.cfgw{margin-top:20px}
+.glob{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0 16px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;vertical-align:middle}
+th{font-weight:600;color:var(--mute);font-size:13px}
+th.l,td.l{text-align:left}
+.cfg td input,.cfg td select{min-width:110px}
+.run{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:18px}
+#status{font-size:14px;color:var(--mute)}
+</style>
+<main class="band" style="padding-top:0"><div class="wrap">
+  <div class="steps">
+    <section class="card">
+      <h2>1　TA 名單 <i>實驗組＋對照組</i></h2>
+      <p class="note">可一次上傳多個檔案（如 TA1_實驗組.xlsx、TA1_對照組.xlsx），檔名或分頁名有 TA 編號和「實驗／對照」會自動帶入；也可以上傳一個檔案，用 TA 欄與組別欄拆。</p>
+      <label class="drop" id="dL">拖曳或點這裡上傳名單（xlsx / csv，可多檔、多分頁）<input type="file" id="fL" multiple accept=".xlsx,.xls,.csv,.txt"></label>
+      <div id="lists"></div>
+    </section>
+    <section class="card">
+      <h2>2　期間有購明細 <i>Looker 匯出</i></h2>
+      <p class="note">每個品類一份＋全站一份。檔名含「全站」會自動標成全站；同一個標籤的多個檔案會合併計算（例如全站拆成兩份下載）。</p>
+      <label class="drop" id="dD">拖曳或點這裡上傳有購明細（xlsx / csv，可多檔）<input type="file" id="fD" multiple accept=".xlsx,.xls,.csv,.txt"></label>
+      <div id="dets"></div>
+    </section>
+  </div>
+
+  <section class="card cfgw">
+    <h2>3　塞券設定 <i>每個 TA 的品類、門檻、折抵</i></h2>
+    <div class="glob">
+      <label class="f">門檻判斷方式<select id="gMode"><option value="order">單筆訂單（品類內）≥ 門檻</option><option value="sum">期間品類累計 ≥ 門檻</option></select></label>
+      <label class="f">用券判斷文字（選填）<input id="gKey" placeholder="例：促案代碼、券名的一部分"></label>
+    </div>
+    <p class="note">用券判斷：明細若有選「用券欄」，欄內含這段文字的訂單算用券；留白則該欄有值就算。沒有用券欄時，券成本會用「實驗組達門檻人數 × 折抵」估算。</p>
+    <div id="set"></div>
+    <div class="run"><button class="btn pri" id="bRun">開始比對</button><button class="btn" id="bSame">第一列設定套用到全部 TA</button><span id="status" aria-live="polite"></span></div>
+  </section>
+</div></main>
+
+<style>
+#out[hidden]{display:none}
+.warn{border-left:4px solid var(--warn);padding:10px 14px;background:var(--soft);margin:0 0 16px;font-size:14px}
+.warn li{margin:2px 0}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.fld{background:var(--field);color:var(--fink);padding:clamp(20px,3vw,36px);display:flex;flex-direction:column;gap:14px}
+.fld .lab{font-size:14px}.fld .big{font-size:clamp(40px,6vw,64px);font-weight:700;line-height:1}
+.fld p{margin:0;font-size:16px;max-width:46ch}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:auto}
+.kv div{font-size:13px}.kv b{display:block;font-size:20px;font-family:"Space Grotesk",sans-serif}
+.bars{padding:clamp(18px,3vw,32px)}
+.bars h3{margin:0 0 4px;font-size:18px}
+.leg{display:flex;gap:16px;font-size:13px;color:var(--mute);margin-bottom:14px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.bt{margin:12px 0}.bt>div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:4px}
+.br{display:grid;grid-template-columns:3em minmax(0,1fr) 5.5em;gap:8px;align-items:center;font-size:13px;margin:3px 0}
+.br .tr{height:14px;background:var(--soft);border-radius:4px;overflow:hidden}.br .tr span{display:block;height:100%;border-radius:4px;transition:width .5s}
+.br .v{text-align:right;font-variant-numeric:tabular-nums}
+.sig{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.sig.y{background:var(--field);color:var(--fink);border-color:transparent}
+.sec{margin-top:36px}.sec h2{font-size:24px;margin:0 0 6px}
+.sh{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.pos{color:light-dark(#0a7a3f,#7be3a7)}.neg{color:light-dark(#b3261e,#ff8a80)}
+tbody tr.ta td{border-top:2px solid var(--ink)}
+textarea{min-height:260px;padding:12px;line-height:1.6;font-size:15px;resize:vertical}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+<section class="band" id="out" hidden style="padding-top:0"><div class="wrap">
+  <ul class="warn" id="warn" hidden></ul>
+  <div class="hero">
+    <div class="fld" id="fld"></div>
+    <div class="bars"><h3>塞券品類購買率：實驗 vs 對照</h3><div class="leg"><span><i style="background:var(--ink)"></i>實驗組</span><span><i style="background:var(--ctrl)"></i>對照組</span></div><div id="bars"></div></div>
+  </div>
+
+  <div class="sec"><div class="sh"><div><h2>實驗組 vs 對照組</h2><p class="note" style="margin:0">差異 = 實驗 − 對照；增量業績 = (實驗人均 − 對照人均) × 實驗人數；ROI = 增量業績 ÷ 券成本。</p></div><button class="btn" data-copy="cmp">複製表格（貼到 Excel）</button></div>
+    <div class="scroll"><table id="tCmp"></table></div></div>
+
+  <div class="sec"><div class="sh"><div><h2>各組明細</h2><p class="note" style="margin:0">購買人數、訂單數皆已去重（訂單以訂單編號計）；達門檻只算在該 TA 的塞券品類。</p></div><button class="btn" data-copy="det">複製表格（貼到 Excel）</button></div>
+    <div class="scroll"><table id="tDet"></table></div></div>
+
+  <div class="sec"><div class="sh"><div><h2>給品類 PM 的摘要</h2><p class="note" style="margin:0">可以直接修改後複製。</p></div><button class="btn" data-copy="txt">複製摘要</button></div>
+    <textarea id="txt" aria-label="摘要文字"></textarea></div>
+
+  <details class="sec"><summary style="cursor:pointer;min-height:44px">計算口徑說明</summary>
+    <ul class="note">
+      <li>購買人數：名單會員在明細中有出現（任一筆）即算有購；同一人多筆只算一次。</li>
+      <li>購買率 = 購買人數 ÷ 名單人數；人均業績 = 業績 ÷ 名單人數（不是 ÷ 購買人數，才能公平比較實驗與對照）。</li>
+      <li>客單價 = 業績 ÷ 訂單數；購買者人均 = 業績 ÷ 購買人數。</li>
+      <li>達門檻：該會員在塞券品類的「單筆訂單金額」最高一筆 ≥ 門檻（或期間累計 ≥ 門檻，可切換）。對照組沒有券，達門檻率代表「如果有券，有多少人本來就會達標」。</li>
+      <li>顯著性：購買率用雙比例 z 檢定，p &lt; 0.05 標「顯著」、p &lt; 0.1 標「邊緣」。</li>
+      <li>名單人數不同時只看比率，不要直接比人數或總業績。</li>
+    </ul></details>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S={lists:[],dets:[],cfg:{},res:null};
+const SEP='\u0001';
+const nat=(a,b)=>String(a).localeCompare(String(b),'zh-Hant',{numeric:true});
+const normId=v=>{let s=String(v??'').trim();if(/^\d+\.0+$/.test(s))s=s.replace(/\.0+$/,'');return s};
+const num=v=>typeof v==='number'?v:(parseFloat(String(v??'').replace(/[^\d.\-]/g,''))||0);
+const pct=x=>isFinite(x)?(x*100).toFixed(2)+'%':'–';
+const money=x=>isFinite(x)?(x<0?'-$':'$')+Math.round(Math.abs(x)).toLocaleString():'–';
+const int=x=>Math.round(x).toLocaleString();
+const pp=x=>isFinite(x)?(x>=0?'+':'')+(x*100).toFixed(2)+'pp':'–';
+const sgn=x=>x>0?'pos':x<0?'neg':'';
+function guess(h,re,not){return h.findIndex((x,j)=>j!==not&&re.test(String(x)))}
+const RE={id:/會員編號|會員卡號|會員id|member|卡號|會員/i,ord:/母訂單|訂單編號|訂單號|order/i,amt:/實付|業績|銷售金額|銷售額|金額|小計|amount|sales|revenue/i,cpn:/優惠券|券號|折價券|coupon|促案|券/i,ta:/^\s*TA|TA\s*$|分群|包別|受眾/i,grp:/實驗|對照|組別|group/i};
+function guessAmt(h){for(const re of [/實付/,/業績/,/銷售金額|銷售額/,/金額|小計|amount|sales|revenue/i]){const i=h.findIndex(x=>re.test(String(x))&&!/折|券|運費|discount/i.test(String(x)));if(i>=0)return i}return -1}
+const grpNorm=v=>{const s=String(v??'').trim();return /對照|control|ctrl|^cg$|^c$/i.test(s)?'對照':/實驗|test|exp|^tg$|^t$/i.test(s)?'實驗':s};
+
+async function readFile(f){
+  const buf=await f.arrayBuffer();let wb;
+  if(/\.(csv|txt|tsv)$/i.test(f.name)){let t=new TextDecoder('utf-8').decode(buf);if(t.includes(String.fromCharCode(0xFFFD))){try{t=new TextDecoder('big5').decode(buf)}catch(e){}}wb=XLSX.read(t,{type:'string',raw:true})}
+  else wb=XLSX.read(buf,{type:'array'});
+  const out=[];
+  for(const sn of wb.SheetNames){
+    const a=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:'',blankrows:false});
+    if(!a.length)continue;
+    const hi=a.slice(0,10).findIndex(r=>r.some(c=>typeof c==='string'&&c.trim()&&!/^[\d.\s\-]+$/.test(c)));
+    let h,rows;
+    if(hi<0){const w=Math.max(...a.slice(0,20).map(r=>r.length));h=Array.from({length:w},(_,i)=>'欄'+(i+1));rows=a}
+    else{h=a[hi].map((c,i)=>String(c).trim()||'欄'+(i+1));rows=a.slice(hi+1)}
+    out.push({name:wb.SheetNames.length>1?f.name+' › '+sn:f.name,h,rows});
+  }
+  return out;
+}
+function addList(o){
+  const nm=o.name,h=o.h;const t=(nm.match(/TA\s*[-_]?\s*(\d+)/i)||[])[1];
+  const g=/對照|control|ctrl|\bCG\b/i.test(nm)?'對照':/實驗|test|exp|\bTG\b/i.test(nm)?'實驗':'';
+  const tac=guess(h,RE.ta),gc=guess(h,RE.grp,tac),id=guess(h,RE.id);
+  const mode=(t&&g)||tac<0||gc<0?'file':'cols';
+  S.lists.push({name:nm,h,rows:o.rows,idCol:id<0?0:id,mode,ta:t?'TA'+t:'',grp:g||'實驗',taCol:Math.max(tac,0),grpCol:Math.max(gc,0)});
+}
+function addDet(o){
+  const base=o.name.replace(/\.[^.]+(?= ›|$)/,'');
+  let label=/全站/.test(base)?'全站':base.split(' › ')[0].replace(/期間有購明細|有購明細|明細|EC訂單明細表/g,'').replace(/^[\s_\-]+|[\s_\-]+$/g,'')||base;
+  const h=o.h,id=guess(h,RE.id);
+  S.dets.push({name:o.name,h,rows:o.rows,label,idCol:id<0?0:id,ordCol:guess(h,RE.ord),amtCol:guessAmt(h),cpnCol:guess(h,RE.cpn)});
+}
+function sel(h,v,k,opt){return `<select data-k="${k}">${opt?`<option value="-1"${v<0?' selected':''}>（無）</option>`:''}${h.map((x,j)=>`<option value="${j}"${j===v?' selected':''}>${esc(x)}</option>`).join('')}</select>`}
+function rLists(){
+  $('#lists').innerHTML=S.lists.map((L,i)=>`<div class="fc"><div class="fh"><b>${esc(L.name)}</b><span>${L.rows.length.toLocaleString()} 列</span><button class="x" data-del="lists.${i}">移除</button></div><div class="fg">
+  <label class="f">會員編號欄${sel(L.h,L.idCol,`lists.${i}.idCol`)}</label>
+  <label class="f">拆組方式<select data-k="lists.${i}.mode"><option value="file"${L.mode==='file'?' selected':''}>整檔同一組</option><option value="cols"${L.mode==='cols'?' selected':''}>依欄位拆</option></select></label>
+  ${L.mode==='file'?`<label class="f">TA<input data-k="lists.${i}.ta" value="${esc(L.ta)}" placeholder="TA1"></label><label class="f">組別<select data-k="lists.${i}.grp">${['實驗','對照'].map(g=>`<option${g===L.grp?' selected':''}>${g}</option>`).join('')}</select></label>`
+  :`<label class="f">TA 欄${sel(L.h,L.taCol,`lists.${i}.taCol`)}</label><label class="f">組別欄${sel(L.h,L.grpCol,`lists.${i}.grpCol`)}</label>`}
+  </div></div>`).join('')||'<p class="empty">還沒有名單。</p>';
+}
+function rDets(){
+  $('#dets').innerHTML=S.dets.map((D,i)=>`<div class="fc"><div class="fh"><b>${esc(D.name)}</b><span>${D.rows.length.toLocaleString()} 列</span><button class="x" data-del="dets.${i}">移除</button></div><div class="fg">
+  <label class="f">範圍標籤<input data-k="dets.${i}.label" value="${esc(D.label)}" placeholder="服飾鞋包 / 全站"></label>
+  <label class="f">會員編號欄${sel(D.h,D.idCol,`dets.${i}.idCol`)}</label>
+  <label class="f">訂單編號欄${sel(D.h,D.ordCol,`dets.${i}.ordCol`,1)}</label>
+  <label class="f">金額欄${sel(D.h,D.amtCol,`dets.${i}.amtCol`,1)}</label>
+  <label class="f">用券欄（選填）${sel(D.h,D.cpnCol,`dets.${i}.cpnCol`,1)}</label>
+  </div></div>`).join('')||'<p class="empty">還沒有明細。</p>';
+}
+function taList(){
+  const s=new Set();
+  for(const L of S.lists){if(L.mode==='file')s.add(L.ta||'未命名');else for(const r of L.rows){const v=String(r[L.taCol]??'').trim();if(v)s.add(v)}}
+  return [...s].sort(nat);
+}
+function cats(){return [...new Set(S.dets.map(d=>d.label))]}
+function rSet(){
+  const tas=taList(),cs=cats(),non=cs.filter(c=>c!=='全站');
+  $('#set').innerHTML=tas.length?`<div class="scroll"><table class="cfg"><thead><tr><th class="l">TA</th><th class="l">塞券品類</th><th class="l">滿額門檻 $</th><th class="l">折抵金額 $</th></tr></thead><tbody>${tas.map(t=>{
+    const c=S.cfg[t]||(S.cfg[t]={cat:'',T:'',face:''});if(!cs.includes(c.cat))c.cat=non[0]||cs[0]||'';
+    return `<tr><td class="l">${esc(t)}</td><td class="l"><select data-c="${esc(t)}${SEP}cat">${cs.map(x=>`<option${x===c.cat?' selected':''}>${esc(x)}</option>`).join('')||'<option value="">先上傳明細</option>'}</select></td>
+    <td class="l"><input inputmode="decimal" data-c="${esc(t)}${SEP}T" value="${esc(c.T)}" placeholder="例 3000"></td><td class="l"><input inputmode="decimal" data-c="${esc(t)}${SEP}face" value="${esc(c.face)}" placeholder="例 300"></td></tr>`}).join('')}</tbody></table></div>`
+  :'<p class="empty">上傳名單後，這裡會列出每個 TA。</p>';
+}
+function renderAll(){rLists();rDets();rSet()}
+
+async function onFiles(files,kind){
+  const st=$('#status');
+  for(const f of files){st.textContent='讀取中：'+f.name+'…';
+    try{const sh=await readFile(f);sh.forEach(kind==='l'?addList:addDet)}catch(e){st.textContent='讀不到 '+f.name+'：'+e.message;continue}}
+  st.textContent='';$('#sampleNote').hidden=true;renderAll();
+}
+for(const [d,f,k] of [['#dL','#fL','l'],['#dD','#fD','d']]){
+  const dz=$(d),fi=$(f);
+  fi.addEventListener('change',()=>{onFiles([...fi.files],k);fi.value=''});
+  dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('on')});
+  dz.addEventListener('dragleave',()=>dz.classList.remove('on'));
+  dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('on');onFiles([...e.dataTransfer.files],k)});
+}
+document.addEventListener('change',e=>{
+  const k=e.target.dataset.k,c=e.target.dataset.c;
+  if(k){const [arr,i,key]=k.split('.');const o=S[arr][+i];const v=e.target.value;o[key]=/Col$/.test(key)?+v:v;if(key==='mode')rLists();rSet()}
+  if(c){const j=c.lastIndexOf(SEP);const t=c.slice(0,j),key=c.slice(j+1);(S.cfg[t]||(S.cfg[t]={}))[key]=e.target.value}
+});
+document.addEventListener('click',e=>{
+  const d=e.target.dataset.del;if(d){const [arr,i]=d.split('.');S[arr].splice(+i,1);renderAll()}
+  const cp=e.target.dataset.copy;if(cp&&S.res)copy(cp==='txt'?$('#txt').value:tsv(cp),e.target);
+});
+$('#bClear').addEventListener('click',()=>{S.lists=[];S.dets=[];S.cfg={};S.res=null;$('#out').hidden=true;$('#sampleNote').hidden=true;renderAll()});
+$('#bSame').addEventListener('click',()=>{const t=taList();if(!t.length)return;const f=S.cfg[t[0]];t.forEach(x=>S.cfg[x]={...f});rSet()});
+$('#bRun').addEventListener('click',()=>{const st=$('#status');if(!S.lists.length||!S.dets.length){st.textContent='請先上傳名單和有購明細。';return}st.textContent='計算中…';setTimeout(()=>{try{compute();st.textContent='完成 ✓';$('#out').scrollIntoView({behavior:'smooth'})}catch(err){st.textContent='計算失敗：'+err.message}},30)});
+
+function phi(z){const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2);const p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-p:p}
+function ztest(b1,n1,b2,n2){const p=(b1+b2)/(n1+n2);const se=Math.sqrt(p*(1-p)*(1/n1+1/n2));if(!se)return 1;const z=(b1/n1-b2/n2)/se;return 2*(1-phi(Math.abs(z)))}
+const sigTxt=p=>p<0.05?'顯著':p<0.1?'邊緣':'不顯著';
+
+function compute(){
+  const warn=[],mem=new Map(),G=new Map();
+  for(const L of S.lists)for(const r of L.rows){
+    const id=normId(r[L.idCol]);if(!id)continue;let ta,g;
+    if(L.mode==='file'){ta=L.ta||'未命名';g=L.grp}else{ta=String(r[L.taCol]??'').trim();g=grpNorm(r[L.grpCol]);if(!ta)continue}
+    const k=ta+SEP+g;if(!G.has(k))G.set(k,{ta,grp:g,ids:new Set()});G.get(k).ids.add(id);
+    const m=mem.get(id);if(!m)mem.set(id,[k]);else if(!m.includes(k))m.push(k);
+  }
+  let dup=0,cross=0;for(const ks of mem.values())if(ks.length>1){dup++;if(new Set(ks.map(k=>k.split(SEP)[1])).size>1)cross++}
+  if(dup)warn.push(`有 ${int(dup)} 位會員同時出現在多個名單（其中 ${int(cross)} 位同時在實驗組與對照組），會在每個所屬組別都被計入。`);
+  for(const g of G.values())if(g.grp!=='實驗'&&g.grp!=='對照')warn.push(`「${g.ta}」的組別值「${g.grp}」判斷不出是實驗或對照，只列在明細、不進比較。`);
+  const key=$('#gKey').value.trim(),mode=$('#gMode').value;
+  const SC=new Map();let noOrd=false;
+  for(const D of S.dets){
+    if(D.amtCol<0)warn.push(`「${D.name}」沒有選金額欄，業績會是 0。`);if(D.ordCol<0)noOrd=true;
+    const M=SC.get(D.label)||new Map();SC.set(D.label,M);
+    D.rows.forEach((r,ri)=>{const id=normId(r[D.idCol]);if(!id||!mem.has(id))return;
+      let a=M.get(id);if(!a){a={amt:0,ord:new Map(),cpn:false};M.set(id,a)}
+      const v=D.amtCol<0?0:num(r[D.amtCol]);a.amt+=v;
+      const ok=D.ordCol<0?D.name+'#'+ri:String(r[D.ordCol]).trim();a.ord.set(ok,(a.ord.get(ok)||0)+v);
+      if(D.cpnCol>=0){const c=String(r[D.cpnCol]??'').trim();if(c&&c!=='0'&&(!key||c.includes(key)))a.cpn=true}});
+  }
+  if(noOrd)warn.push('有明細沒選訂單編號欄：訂單數以「每列一筆」計，單筆門檻判斷可能偏低。');
+  const cpnCats=new Set(S.dets.filter(d=>d.cpnCol>=0).map(d=>d.label));
+  const stat=(ids,M,T)=>{let B=0,O=0,amt=0,th=0,cp=0;
+    for(const id of ids){const a=M&&M.get(id);if(!a)continue;B++;O+=a.ord.size;amt+=a.amt;
+      if(T>0){let v=a.amt;if(mode==='order'){v=-Infinity;for(const x of a.ord.values())if(x>v)v=x}if(v>=T)th++}if(a.cpn)cp++}
+    const N=ids.size;return {N,B,O,amt,th,cp,rate:B/N,arpu:amt/N,aov:amt/O,apb:amt/B,thr:th/N}};
+  const tas=[...new Set([...G.values()].map(g=>g.ta))].sort(nat);
+  const det=[],cmp=[];
+  for(const ta of tas){
+    const cf=S.cfg[ta]||{},cat=cf.cat,T=num(cf.T),face=num(cf.face);
+    const scopes=[cat,...[...SC.keys()].filter(x=>x!==cat).sort((a,b)=>(a==='全站')-(b==='全站')||nat(a,b))].filter(x=>SC.has(x));
+    const grs=[...G.values()].filter(g=>g.ta===ta).sort((a,b)=>(a.grp==='對照')-(b.grp==='對照'));
+    const by={};
+    for(const g of grs)for(const sc of scopes){const isCat=sc===cat;const s=stat(g.ids,SC.get(sc),isCat?T:0);s.isCat=isCat;det.push({ta,grp:g.grp,sc,...s,T:isCat?T:0,hasCpn:cpnCats.has(sc)});by[g.grp+SEP+sc]=s}
+    for(const sc of scopes.filter(x=>x===cat||x==='全站')){
+      const E=by['實驗'+SEP+sc],C=by['對照'+SEP+sc];if(!E||!C)continue;
+      const isCat=sc===cat,hasC=cpnCats.has(sc);
+      const incr=(E.arpu-C.arpu)*E.N;
+      const cost=isCat&&face>0?(hasC?E.cp:E.th)*face:NaN;
+      cmp.push({ta,sc,isCat,T,face,E,C,diff:E.rate-C.rate,lift:C.rate?E.rate/C.rate-1:NaN,p:ztest(E.B,E.N,C.B,C.N),incr,cost,estCost:isCat&&!hasC,roi:cost>0?incr/cost:NaN,thDiff:E.thr-C.thr});
+    }
+    if(!cat)warn.push(`「${ta}」沒有設定塞券品類。`);
+    if(!grs.some(g=>g.grp==='對照'))warn.push(`「${ta}」沒有對照組，只能看實驗組自己的數字。`);
+  }
+  S.res={warn,det,cmp,mode};render();
+}
+
+function render(){
+  const R=S.res,w=$('#warn');w.hidden=!R.warn.length;w.innerHTML=R.warn.map(x=>`<li>${esc(x)}</li>`).join('');
+  const cc=R.cmp.filter(c=>c.isCat);
+  const sum=k=>cc.reduce((a,c)=>a+k(c),0);
+  const EN=sum(c=>c.E.N),EB=sum(c=>c.E.B),CN=sum(c=>c.C.N),CB=sum(c=>c.C.B),inc=sum(c=>c.incr),cost=sum(c=>c.cost||0);
+  const er=EB/EN,cr=CB/CN,p=ztest(EB,EN,CB,CN);
+  $('#fld').innerHTML=cc.length?`<div class="lab">估計增量業績（各 TA 塞券品類合計）</div><div class="big num">${money(inc)}</div>
+    <p>實驗組在塞券品類的購買率 ${pct(er)}，對照組 ${pct(cr)}，差 ${pp(er-cr)}（${isFinite(er/cr)?((er/cr-1)*100).toFixed(0)+'%':'–'}），統計上${sigTxt(p)}。</p>
+    <div class="kv"><div>實驗組人數<b>${int(EN)}</b></div><div>對照組人數<b>${int(CN)}</b></div><div>券成本／ROI<b>${cost?money(cost)+' · '+(inc/cost).toFixed(1):'–'}</b></div></div>`
+    :`<div class="lab">還沒有可以比較的 TA</div><p>需要同一個 TA 同時有實驗組與對照組，且塞券品類有明細。</p>`;
+  const mx=Math.max(0.0001,...cc.flatMap(c=>[c.E.rate,c.C.rate]));
+  $('#bars').innerHTML=cc.map(c=>`<div class="bt"><div><b>${esc(c.ta)}</b><span class="note">${esc(c.sc)}${c.T?' · 門檻 '+money(c.T):''} · <span class="${sgn(c.diff)}">${pp(c.diff)}</span> <span class="sig${c.p<0.05?' y':''}">${sigTxt(c.p)}</span></span></div>
+    <div class="br"><span>實驗</span><div class="tr"><span style="width:${c.E.rate/mx*100}%;background:var(--ink)"></span></div><span class="v">${pct(c.E.rate)}</span></div>
+    <div class="br"><span>對照</span><div class="tr"><span style="width:${c.C.rate/mx*100}%;background:var(--ctrl)"></span></div><span class="v">${pct(c.C.rate)}</span></div></div>`).join('')||'<p class="empty">沒有資料</p>';
+  const CH=['TA','範圍','實驗人數','對照人數','購買率 實驗','購買率 對照','購買率差','Lift','顯著性','p 值','人均業績 實驗','人均業績 對照','客單價 實驗','客單價 對照','達門檻率 實驗','達門檻率 對照','達門檻率差','用券人數','增量業績','券成本','ROI'];
+  R.cmpRows=R.cmp.map(c=>[c.ta,c.sc+(c.isCat?'（塞券）':''),int(c.E.N),int(c.C.N),pct(c.E.rate),pct(c.C.rate),pp(c.diff),isFinite(c.lift)?(c.lift>=0?'+':'')+(c.lift*100).toFixed(1)+'%':'–',sigTxt(c.p),c.p.toFixed(3),money(c.E.arpu),money(c.C.arpu),money(c.E.aov),money(c.C.aov),c.isCat&&c.T?pct(c.E.thr):'–',c.isCat&&c.T?pct(c.C.thr):'–',c.isCat&&c.T?pp(c.thDiff):'–',c.isCat&&S.dets.some(d=>d.label===c.sc&&d.cpnCol>=0)?int(c.E.cp):'–',money(c.incr),isFinite(c.cost)?money(c.cost)+(c.estCost?'（估）':''):'–',isFinite(c.roi)?c.roi.toFixed(1):'–']);
+  R.cmpHead=CH;
+  $('#tCmp').innerHTML=`<thead><tr>${CH.map((h,i)=>`<th${i<2?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>${R.cmpRows.map((r,j)=>{const c=R.cmp[j];const first=j===0||R.cmp[j-1].ta!==c.ta;return `<tr${first&&j?' class="ta"':''}>${r.map((v,i)=>`<td${i<2?' class="l"':''}${i===6||i===16||i===18?` class="${sgn(i===6?c.diff:i===16?c.thDiff:c.incr)}"`:''}>${i===8?`<span class="sig${c.p<0.05?' y':''}">${esc(v)}</span>`:esc(v)}</td>`).join('')}</tr>`}).join('')}</tbody>`;
+  const DH=['TA','組別','範圍','名單人數','購買人數','購買率','訂單數','業績','客單價','人均業績(名單)','購買者人均','門檻','達門檻人數','達門檻率','用券人數'];
+  R.detHead=DH;
+  R.detRows=R.det.map(d=>[d.ta,d.grp,d.sc+(d.isCat?'（塞券）':''),int(d.N),int(d.B),pct(d.rate),int(d.O),money(d.amt),d.O?money(d.aov):'–',money(d.arpu),d.B?money(d.apb):'–',d.T?money(d.T):'–',d.T?int(d.th):'–',d.T?pct(d.thr):'–',d.hasCpn?int(d.cp):'–']);
+  $('#tDet').innerHTML=`<thead><tr>${DH.map((h,i)=>`<th${i<3?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>${R.detRows.map((r,j)=>`<tr${j&&R.det[j-1].ta!==R.det[j].ta?' class="ta"':''}>${r.map((v,i)=>`<td${i<3?' class="l"':''}>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  $('#txt').value=summary();
+  $('#out').hidden=false;
+}
+function summary(){
+  const R=S.res,L=['【塞券成效檢視】實驗組 vs 對照組（期間有購比對）',`門檻判斷：${R.mode==='order'?'品類內單筆訂單':'期間品類累計'}`,''];
+  const tas=[...new Set(R.cmp.map(c=>c.ta))];
+  for(const ta of tas){
+    const c=R.cmp.find(x=>x.ta===ta&&x.isCat),a=R.cmp.find(x=>x.ta===ta&&!x.isCat);
+    if(c){L.push(`■ ${ta}｜${c.sc}${c.T?`（滿 ${money(c.T)}${c.face?' 折 '+money(c.face):''}）`:''}`);
+      const line=(n,s)=>`・${n} ${int(s.N)} 人：購買率 ${pct(s.rate)}${c.T?`、達門檻率 ${pct(s.thr)}`:''}、人均業績 ${money(s.arpu)}、客單價 ${money(s.aov)}`;
+      L.push(line('實驗組',c.E),line('對照組',c.C));
+      L.push(`・購買率 ${pp(c.diff)}（${isFinite(c.lift)?(c.lift>=0?'+':'')+(c.lift*100).toFixed(1)+'%':'–'}，${sigTxt(c.p)}）${c.T?`；達門檻率 ${pp(c.thDiff)}`:''}`);
+      L.push(`・估增量業績 ${money(c.incr)}${isFinite(c.cost)?`；券成本 ${money(c.cost)}${c.estCost?'（以達門檻人數估）':''}；ROI ${isFinite(c.roi)?c.roi.toFixed(1):'–'}`:''}`)}
+    if(a)L.push(`・全站：購買率 ${pct(a.E.rate)} vs ${pct(a.C.rate)}（${pp(a.diff)}，${sigTxt(a.p)}）；人均業績 ${money(a.E.arpu)} vs ${money(a.C.arpu)}`);
+    L.push('');
+  }
+  return L.join('\n').trim();
+}
+function tsv(k){const R=S.res;const h=k==='cmp'?R.cmpHead:R.detHead,rows=k==='cmp'?R.cmpRows:R.detRows;return [h,...rows].map(r=>r.join('\t')).join('\n')}
+async function copy(t,btn){const o=btn.textContent;try{await navigator.clipboard.writeText(t);btn.textContent='已複製 ✓'}catch(e){const ta=$('#txt');if(btn.dataset.copy!=='txt')ta.value=t;ta.focus();ta.select();btn.textContent='請按 Ctrl/⌘+C'}setTimeout(()=>btn.textContent=o,1800)}
+
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+$('#bSample').addEventListener('click',()=>{
+  const r=rng(7);S.lists=[];S.dets=[];S.cfg={};let n=81000000,o=1;const lr=[],fa=[],al=[];
+  for(const [ta,T,f,pe,pc] of [['TA1',3000,300,.075,.045],['TA2',2000,200,.05,.04],['TA3',1500,150,.028,.026]]){
+    for(const g of ['實驗','對照'])for(let i=0;i<4000;i++){const id=String(n++);lr.push([id,ta,g]);
+      if(r()<(g==='實驗'?pe:pc)){const k=r()<.25?2:1;for(let j=0;j<k;j++){const amt=Math.round(T*(0.35+r()*1.3)),oid='EC'+(1e7+o++);fa.push([id,oid,amt,g==='實驗'&&amt>=T&&r()<.75?'2612服包塞券':'']);al.push([id,oid,amt])}}
+      if(r()<.11)al.push([id,'EC'+(1e7+o++),Math.round(300+r()*2500)])}
+    S.cfg[ta]={cat:'服飾鞋包',T:String(T),face:String(f)}}
+  S.lists.push({name:'範例_TA1-3實驗對照名單.xlsx',h:['會員編號','TA','組別'],rows:lr,idCol:0,mode:'cols',ta:'',grp:'實驗',taCol:1,grpCol:2});
+  S.dets.push({name:'範例_服飾鞋包期間有購明細.csv',h:['會員編號','母訂單號碼','實付金額','優惠券名稱'],rows:fa,label:'服飾鞋包',idCol:0,ordCol:1,amtCol:2,cpnCol:3});
+  S.dets.push({name:'範例_全站期間有購明細.csv',h:['會員編號','母訂單號碼','實付金額'],rows:al,label:'全站',idCol:0,ordCol:1,amtCol:2,cpnCol:-1});
+  $('#gKey').value='';renderAll();compute();$('#sampleNote').hidden=false;
+});
+renderAll();
+}
+</script>
+</body></html>
