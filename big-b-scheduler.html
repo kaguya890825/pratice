@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>會員版位排程工具</title>
+<style>
+  :root{--ink:#1b2333;--paper:#f5f6f8;--card:#fff;--line:#e3e7ef;--line2:#eef1f6;
+    --muted:#6b7686;--text:#232a36;--accent:#3a5bd9;--ok:#2e8b57;--warn:#b8641a;--err:#c0392b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--text);
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;font-size:14px;line-height:1.5}
+  .wrap{max-width:1400px;margin:0 auto;padding:18px 16px 70px}
+  header{background:var(--ink);color:#fff;border-radius:14px;padding:16px 20px;margin-bottom:16px}
+  header h1{margin:0;font-size:20px;font-weight:800;letter-spacing:.5px}
+  header p{margin:5px 0 0;color:#aeb8cc;font-size:12.5px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+  .card h2{margin:0 0 4px;font-size:15px}
+  .card .desc{color:var(--muted);font-size:12.5px;margin:0 0 12px}
+  textarea{width:100%;min-height:140px;font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:9px;padding:10px;resize:vertical;white-space:pre;overflow-wrap:normal;overflow-x:auto}
+  .btn{font:inherit;font-weight:700;font-size:13px;border:0;border-radius:9px;padding:9px 16px;cursor:pointer}
+  .btn.pri{background:var(--accent);color:#fff}
+  .btn.gy{background:#eef0f4;color:#333;border:1px solid var(--line)}
+  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+  .fld{display:flex;flex-direction:column;gap:3px}
+  .fld label{font-size:11px;color:var(--muted)}
+  .fld input,.fld select{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+  .fld input[type=number]{width:74px}
+  .mini{font-size:12px;color:var(--muted)}
+  .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+  .tip{background:#f1f4fb;border-radius:8px;padding:8px 11px;font-size:12px;color:#3d4a63;margin:0 0 10px}
+  details{margin-top:12px}
+  summary{cursor:pointer;font-size:13px;color:var(--accent);font-weight:600}
+  .board-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+  table.gantt{border-collapse:collapse;width:max-content;min-width:100%;font-size:11px}
+  table.gantt th,table.gantt td{border:1px solid #fff;text-align:center}
+  table.gantt thead th{background:#1f3864;color:#fff;font-weight:600;padding:4px 2px;min-width:76px;position:sticky;top:0}
+  table.gantt thead th.we{background:#3b2b3b}
+  table.gantt thead th .wd{display:block;font-size:10px;color:#c8d0e2;font-weight:500}
+  table.gantt th.rh,table.gantt td.rh{position:sticky;left:0;z-index:2;min-width:64px}
+  table.gantt td.rh{background:#ededed;color:#222;font-weight:700;z-index:1}
+  table.gantt td.grp{background:#1f3864;color:#fff;font-weight:700;text-align:left;padding:4px 8px;position:sticky;left:0}
+  table.gantt td{padding:3px 2px;height:38px;line-height:1.15;font-weight:600}
+  table.gantt td.empty{background:#f4f4f4;color:#c4c9d2;font-weight:400}
+  table.gantt td.auto{outline:2px dashed rgba(0,0,0,.28);outline-offset:-3px}
+  .chk{list-style:none;margin:0;padding:0}
+  .chk li{padding:6px 10px;border-radius:8px;margin-bottom:5px;font-size:12.5px}
+  .chk li.err{background:#fbe9e7;color:#8e2b1f}
+  .chk li.warn{background:#fdf3e4;color:#7a4b10}
+  .chk li.info{background:#eef3fb;color:#2f4366}
+  .chk li.ok{background:#e9f6ee;color:#1f6b42}
+  .chk li b{font-weight:700}
+  .sum{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .sum span{border-radius:999px;padding:3px 12px;font-size:12px;font-weight:700}
+  .s-err{background:#fbe9e7;color:#8e2b1f}.s-warn{background:#fdf3e4;color:#7a4b10}.s-info{background:#eef3fb;color:#2f4366}.s-ok{background:#e9f6ee;color:#1f6b42}
+  table.seg{border-collapse:collapse;width:100%;font-size:12px}
+  table.seg th{background:var(--line2);text-align:left;padding:5px 7px;color:var(--muted);font-weight:600;position:sticky;top:0}
+  table.seg td{border-bottom:1px solid var(--line2);padding:5px 7px;vertical-align:top}
+  table.seg tr.secrow td{background:#1f3864;color:#fff;font-weight:700}
+  table.seg td.chg{background:#fff6c8}
+  table.seg input,table.seg select,table.seg textarea{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:3px 5px}
+  table.seg textarea{min-height:36px;width:140px;white-space:pre;overflow:hidden;resize:vertical}
+  .swatch{display:inline-block;padding:2px 6px;border-radius:5px;font-size:11px;font-weight:700;white-space:pre;line-height:1.2;text-align:center}
+  .tag{display:inline-block;border-radius:5px;padding:0 6px;font-size:11px;font-weight:700}
+  .t-lock{background:#e3e9fb;color:#2d46a8}.t-auto{background:#e9f6ee;color:#1f6b42}.t-skip{background:#eee;color:#777}.t-bad{background:#fbe9e7;color:#8e2b1f}
+  .scroll{max-height:560px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1f3864;color:#fff;
+    padding:10px 18px;border-radius:10px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+  .toast.on{opacity:1}
+  .foot{color:var(--muted);font-size:11.5px;text-align:center;margin-top:18px}
+  code{background:#eef0f4;border-radius:4px;padding:0 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>會員版位排程工具（大B／小B／會員獨享橫幅／銀行／會員中心 APP橫幅）</h1>
+    <p>貼上「【IMC會員】會員版位曝光規劃」的「○○月_會員專區」→ 自動排出「○○月_會員排程」色塊（可直接貼回 Sheet，含底色）→ 同時產生要回填會員專區的「實際曝光排序／實際曝光日期」，並列出撞期、爆版、超出走期等問題。</p>
+  </header>
+
+  <div class="card">
+    <h2>① 貼上「○○月_會員專區」</h2>
+    <p class="desc">到 Google Sheet 的「○○月_會員專區」分頁，點左上角全選（或 Ctrl/⌘+A）→ 複製 → 貼到下面。五個區塊（會員大b／會員獨享小卡／會員獨享橫幅／銀行／會員中心 APP橫幅）會依 A 欄自動分開，欄位依各區的表頭（活動項目、日期、實際曝光排序、實際曝光日期）抓，欄位順序變了也沒關係。也可以把整份試算表下載成 .xlsx 再上傳。</p>
+    <textarea id="raw" placeholder="在這裡貼上整張「○○月_會員專區」"></textarea>
+    <div class="row" style="margin-top:12px">
+      <div class="fld"><label>排程月份（會依表頭自動偵測）</label><input type="month" id="ym" value="2026-12"></div>
+      <div class="fld"><label>或上傳 .xlsx</label><input type="file" id="xlsxFile" accept=".xlsx,.xls"></div>
+      <div class="fld" id="sheetPickWrap" style="display:none"><label>分頁</label><select id="sheetPick"></select></div>
+      <div class="fld"><label>歷史月份</label><select id="histSelect"><option value="">— 之前排過的月份 —</option></select></div>
+      <button class="btn pri" id="goBtn">解析並排程</button>
+      <span class="mini" id="info"></span>
+    </div>
+    <details>
+      <summary>版位數量與排程規則（一般不用改）</summary>
+      <div class="row" style="margin-top:10px">
+        <div class="fld"><label>大B 版位</label><input type="number" id="n_bigB" value="6" min="1" max="20"></div>
+        <div class="fld"><label>小B 版位</label><input type="number" id="n_smallB" value="3" min="1" max="20"></div>
+        <div class="fld"><label>獨享橫幅</label><input type="number" id="n_strip" value="1" min="1" max="5"></div>
+        <div class="fld"><label>銀行 版位</label><input type="number" id="n_bank" value="14" min="1" max="30"></div>
+        <div class="fld"><label>APP橫幅 卡數</label><input type="number" id="n_app" value="9" min="1" max="30"></div>
+        <div class="fld"><label>自動排：最短連續天數</label><input type="number" id="minRun" value="7" min="1" max="31"></div>
+        <label class="mini" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ignoreActual">忽略表上已填的「實際曝光日期」，全部重新自動排</label>
+      </div>
+      <p class="mini" style="margin-top:8px">規則：①有填「實際曝光日期」＝鎖定，照填的日期排，「實際曝光排序」當作版位（大B3、卡4…），該版位當天被別檔佔走才改排其他空版位並提醒你。②「實際曝光日期」填「-」＝這個月不上。③沒填＝在「日期」走期內自動排：走期短的優先、常設（~開頭）最後；同優先度的會輪流分天數，每次至少連續「最短連續天數」才換檔，有填排序的盡量排在那一排。④銀行版位數預設 14 是對齊會員排程分頁的銀行列數。</p>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>② 檢查結果</h2>
+    <p class="desc">先看這裡再貼回 Sheet。紅色要處理；橘色建議確認；藍色是提醒（例如還有空格可以補哪一檔）。</p>
+    <div class="sum" id="checkSum"></div>
+    <ul class="chk" id="checks"></ul>
+  </div>
+
+  <div class="card">
+    <h2>③ 會員排程色塊表</h2>
+    <p class="tip">貼回「○○月_會員排程」：按「複製 大B～銀行」→ 點<b>大B1 那一列的 12/1 格（通常是 G3）</b>貼上；按「複製 APP橫幅」→ 點<b>卡1 那一列的 12/1 格（通常是 G40）</b>貼上。只會帶日期格的文字＋底色，不會動到左邊的版位名稱。小B、會員獨享橫幅會照原本習慣把連續相同的格子合併。虛線框＝自動排的格子（表上原本沒填實際曝光日期）。</p>
+    <div class="tools">
+      <button class="btn gy" id="copyMainBtn">📋 複製 大B～銀行（貼到大B1列）</button>
+      <button class="btn gy" id="copyAppBtn">📋 複製 APP橫幅（貼到卡1列）</button>
+      <button class="btn gy" id="copyAllBtn">📋 複製整張（含日期表頭＋版位名稱）</button>
+      <span class="mini" id="boardInfo"></span>
+    </div>
+    <div class="board-wrap"><table class="gantt" id="board"></table></div>
+  </div>
+
+  <div class="card">
+    <h2>④ 回填會員專區（實際曝光排序＋實際曝光日期）</h2>
+    <p class="tip">按「複製回填兩欄」→ 回到「○○月_會員專區」→ 點<b>「實際曝光排序」那一欄的第 1 列</b>（通常是 F1）貼上，兩欄會整欄對齊覆蓋（表頭、空白列會原樣貼回）。黃底＝跟表上原本填的不一樣。回填後再貼一次進工具，所有檔次就都變成鎖定，之後微調不會跑掉。</p>
+    <div class="tools">
+      <button class="btn gy" id="copyBackBtn">📋 複製回填兩欄</button>
+      <button class="btn gy" id="csvBtn">⬇️ 下載總表 CSV</button>
+      <span class="mini" id="backInfo"></span>
+    </div>
+    <div class="scroll"><table class="seg" id="backTable"></table></div>
+  </div>
+
+  <div class="card">
+    <details open>
+      <summary><strong style="font-size:15px">⑤ 活動設定：短名／顏色／指定版位／優先度（非必要）</strong></summary>
+      <p class="desc" style="margin-top:8px">短名、顏色依「活動項目」記住，下個月同名活動自動沿用（第二行可以手動換行）。「模式」預設依表；選「自動排」會忽略表上的實際曝光日期重新排、選「不排」這個月就不上。「指定版位」會蓋過表上的實際曝光排序。「優先度」數字越小越優先，留白＝依走期長短自動判斷。改完按「套用並重新排程」。</p>
+      <div class="tools"><button class="btn pri" id="applySetBtn">套用並重新排程</button><button class="btn gy" id="resetStyleBtn">清除這個月活動的自訂短名／顏色</button></div>
+      <div class="scroll"><table class="seg" id="setTable"></table></div>
+    </details>
+  </div>
+
+  <div class="foot">資料（貼上的內容、活動設定）只存在這台電腦的瀏覽器（localStorage），換電腦或清除瀏覽器資料會不見。EDM／APP推播／SMS 列屬其他單位排程，本工具不處理。</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+/* ================= 基本設定 ================= */
+const SECS=[
+  {id:'bigB',  title:'會員獨享大B',     lane:'大B',  re:/會員大b|會員專區/i, merge:false},
+  {id:'smallB',title:'會員獨享小B',     lane:'小B',  re:/小卡|小B/i,        merge:true},
+  {id:'strip', title:'會員獨享橫幅',    lane:'會員獨享橫幅', re:/獨享橫幅/,  merge:true},
+  {id:'bank',  title:'銀行/行動支付',   lane:'銀行', re:/^銀行|行動支付/,    merge:false, plain:true},
+  {id:'app',   title:'會員中心 APP橫幅',lane:'卡',   re:/APP橫幅/i,         merge:false},
+];
+const SEC=Object.fromEntries(SECS.map(s=>[s.id,s]));
+function detectSec(a){
+  a=(a||'').replace(/\s/g,'');
+  if(!a)return null;
+  if(/APP橫幅/i.test(a))return 'app';
+  if(/獨享橫幅/.test(a))return 'strip';
+  if(/小卡|小B/i.test(a))return 'smallB';
+  if(/^銀行|行動支付/.test(a))return 'bank';
+  if(/會員大b|會員專區（首頁|會員專區\(首頁/i.test(a))return 'bigB';
+  return null;
+}
+/* 已知活動的預設短名／顏色（顏色取自 2612月_會員排程 的實際底色） */
+const KNOWN=[
+  [/驚喜任你抓/,       '驚喜任你抓',          '7B4FA0'],
+  [/白卡會員/,         null,                  'D5C4E8'],
+  [/金卡會員/,         null,                  'FFE599'],
+  [/電子書社團/,       null,                  'FFD966'],
+  [/愛讀日/,           null,                  'C6E0B4'],
+  [/KOL/i,             null,                  'F4B183'],
+  [/新會員大禮包/,     '會員\n新會員大禮包',   'FCE4D6'],
+  [/新會員/,           null,                  'FCE4D6'],
+  [/點數.*攻略/,       '會員\n點數攻略頁',     'D9D9D9'],
+  [/禮物節/,           null,                  'F7C1D9'],
+  [/點點心願/,         '會員處\n點點心願',     'FF00FF'],
+  [/用閱讀跨年/,       null,                  'FCE5CD'],
+  [/暢銷指標展/,       null,                  'FF9900'],
+  [/閱讀職人大賞/,     null,                  'F9CB9C'],
+  [/TOP100/i,          'OMO\nTOP100',         'E69138'],
+  [/LINE\s*OA/i,       'LINE OA',             'E2EFDA'],
+  [/日日小幸運/,       '會員處\n日日小幸運',   'F8CBAD'],
+  [/童樂日|同樂日/,    '週三童樂日',           'D5A6BD'],
+  [/設計展/,           null,                  'D0CECE'],
+  [/月月樂讀.*桌布/,   '月月樂讀\n領桌布',     'D5C4E8'],
+  [/月月樂讀/,         '月月樂讀',             'D5C4E8'],
+  [/與您共[五5]/,      '與您共五',             'F4CCCC'],
+  [/誠品畫廊/,         '誠品畫廊',             'C9E7E3'],
+  [/年度閱讀報告/,     '年度閱讀報告',         'C9E7E3'],
+  [/凱基|EK專案/,      null,                  'FFE699'],
+];
+const PAL=['B4C7E7','F7C1D9','C9E7E3','FFE699','D0CECE','C6D9F1','F4CCCC','D9EAD3','FFF2CC','EAD1DC','CFE2F3','FCE5CD','D9D2E9','B6D7A8'];
+const STYLE_KEY='imc_sched_style_v1', ITEM_KEY='imc_sched_item_v1', HIST_KEY='imc_sched_hist_v1';
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k)||'{}');}catch(e){return {};}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+
+/* ================= 文字處理 ================= */
+function normTxt(s){return String(s==null?'':s).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0))
+  .replace(/／/g,'/').replace(/[～〜]/g,'~').replace(/[–—－−]/g,'-').replace(/\u3000/g,' ').replace(/\r/g,'');}
+function normName(s){return normTxt(s).replace(/\s+/g,' ').trim();}
+function rel(m,t){return ((m-t+18)%12)-6;}
+/* 解析日期文字 → {kind:'ok',days:Map(日→波段標籤)} / empty / dash / bad
+   支援：12/1-12/6 第一波、~12/31、11/9(早上11:30後)-12/25、12/26-2/28、12/2、12/9、12/16、多行分波段 */
+function parseDates(text,ctx){
+  const t=normTxt(text).trim();
+  if(!t)return {kind:'empty'};
+  if(/^[-xX╳✕]+$/.test(t))return {kind:'dash'};
+  const days=new Map();let any=false;const bad=[];
+  t.split('\n').forEach(line0=>{
+    let line=line0.replace(/[（(][^）)]*[）)]/g,' ').replace(/\d{1,2}:\d{2}/g,' ');
+    if(!line.trim())return;
+    const re=/(~\s*)?(\d{1,2})\/(\d{1,2})(?:[^\d\/、,，;；]{0,6}?[-~至]\s*(?:(\d{1,2})\/)?(\d{1,2}))?/g;
+    let m,first=-1,last=0,found=0;const ld=[];
+    while((m=re.exec(line))){
+      found++;if(first<0)first=m.index;last=m.index+m[0].length;
+      const m1=+m[2],d1=+m[3];let s=1,e=0;
+      if(m[1]){const fwd=(m1-ctx.tMon+12)%12;s=1;e=fwd===0?d1:(fwd<=6?ctx.N:0);}
+      else if(m[5]!==undefined){
+        const m2=m[4]!==undefined?+m[4]:m1,d2=+m[5];
+        const r1=rel(m1,ctx.tMon),r2=r1+((m2-m1+12)%12);
+        s=r1<0?1:r1>0?99:d1; e=r2>0?ctx.N:r2<0?0:d2;
+      } else {if(rel(m1,ctx.tMon)===0){s=d1;e=d1;}}
+      for(let d=Math.max(1,s);d<=Math.min(ctx.N,e);d++)ld.push(d);
+    }
+    if(!found){if(line.trim())bad.push(line0.trim());return;}
+    any=true;
+    let lab=line.slice(last).trim();if(!lab)lab=line.slice(0,first).trim();
+    lab=lab.replace(/^(中午|早上|晚上|上午|下午|前|後|起|止|[\s，,。:：、\-~])+/,'').replace(/[\s，,。:：、]+$/,'');
+    if(lab.length>14||/[，,。]/.test(lab))lab='';
+    ld.forEach(d=>{if(!days.has(d)||!days.get(d))days.set(d,lab);});
+  });
+  if(!any)return {kind:'bad',bad};
+  return {kind:'ok',days,bad};
+}
+function firstInt(s){const m=normTxt(s).match(/\d+/);return m?+m[0]:0;}
+/* 從活動全名自動產生色塊短名（兩行） */
+function autoShort(name){
+  const s=normName(name);
+  for(const [re,sh] of KNOWN)if(sh&&re.test(s))return sh;
+  const cleanGift=x=>x.replace(/7-11\s*/g,'').replace(/[乙一]\s*(杯|份|個|組|盒)/g,'').replace(/\s+/g,'').trim();
+  const detail=rest=>{
+    let m=rest.match(/抽\s*[『「【]([^』」】｜|]+)/);if(m)return '抽 '+m[1].trim();
+    m=rest.match(/贈\s*[『「【]([^』」】｜|]+)/);if(m)return '贈'+cleanGift(m[1]);
+    rest=rest.replace(/^[【『「]([^】』」]+)[】』」]/,(a,b)=>b);
+    const c=rest.search(/[，,、；;：:\|｜]|即贈|滿\$?\d|限量|單筆|兌換|最高/);
+    if(c>1)rest=rest.slice(0,c);
+    rest=rest.replace(/[<>【】（）()「」『』]/g,'').trim();
+    return rest.length>14?rest.slice(0,14):rest;
+  };
+  let m=s.match(/^[<＜〈【]([^>＞〉】]+)[>＞〉】]\s*(.*)$/);
+  if(m){let tag=m[1].trim();const parts=tag.split(/[，,]/);if(parts.length>1)return parts[parts.length-1].trim();
+    const d=detail(m[2]);return d?tag+'\n'+d:tag;}
+  m=s.match(/^(.+?)[<＜〈]([^>＞〉]+)[>＞〉]/);
+  if(m)return m[1].replace(/合作/g,'').trim()+'\n'+m[2].trim();
+  m=s.match(/^([^-_()（）]+?)\s*[-_]\s*(.+)$/);
+  if(m)return m[1].replace(/曝光$/,'').trim()+'\n'+m[2].trim();
+  m=s.match(/^(.+?)[（(](.+)[）)]$/);
+  if(m)return m[1].trim()+'\n'+m[2].trim();
+  if(s.length<=12)return s;
+  m=s.match(/^(20\d{2})\s*(.+)$/);if(m)return m[1]+'\n'+m[2].slice(0,14);
+  return s.slice(0,8)+'\n'+s.slice(8,20);
+}
+function knownColor(name){for(const [re,,c] of KNOWN)if(re.test(name))return c;return null;}
+function textColorFor(hex){const h=(hex||'FFFFFF').replace('#','');const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);
+  return (0.299*r+0.587*g+0.114*b)<140?'#ffffff':'#1a1a1a';}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+/* ================= 表格解析 ================= */
+function parseDelimited(t){
+  t=String(t||'').replace(/\r\n?/g,'\n');
+  const delim=t.includes('\t')?'\t':',';
+  const rows=[];let row=[],cell='',i=0,inQ=false;
+  while(i<t.length){const c=t[i];
+    if(inQ){if(c==='"'){if(t[i+1]==='"'){cell+='"';i+=2;continue;}inQ=false;i++;continue;}cell+=c;i++;continue;}
+    if(c==='"'&&cell===''){inQ=true;i++;continue;}
+    if(c===delim){row.push(cell);cell='';i++;continue;}
+    if(c==='\n'){row.push(cell);rows.push(row);row=[];cell='';i++;continue;}
+    cell+=c;i++;}
+  if(cell!==''||row.length){row.push(cell);rows.push(row);}
+  return rows;
+}
+function toTSV(rows){return rows.map(r=>r.map(c=>{c=String(c==null?'':c);return /[\t\n"]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c;}).join('\t')).join('\n');}
+function ctxNow(){const [y,m]=document.getElementById('ym').value.split('-').map(Number);return {y,tMon:m,N:new Date(y,m,0).getDate()};}
+function detectMonth(rows){
+  for(const r of rows.slice(0,6)){const t=normTxt((r||[]).join(' '));const m=t.match(/(20\d{2})\s*[.\/年]\s*(\d{1,2})\s*月/);if(m)return m[1]+'-'+String(+m[2]).padStart(2,'0');}
+  return null;
+}
+
+/* ================= 建模 ================= */
+function buildModel(rows,ctx){
+  const rowInfo=[],items=[],byKey={},checks=[];
+  let col={no:1,pic:2,name:3,date:4,lane:5,act:6};
+  const N=ctx.N,allDays=new Map();for(let d=1;d<=N;d++)allDays.set(d,'');
+  rows.forEach((r,ri)=>{
+    const a=String(r[0]||'').trim();
+    if(/^版位/.test(a)){
+      const f=(k,def)=>{const i=r.findIndex(c=>String(c||'').replace(/\s/g,'')===k);return i>=0?i:def;};
+      col={no:f('項次',1),pic:f('PIC',2),name:f('活動項目',3),date:f('日期',4),lane:f('實際曝光排序',5),act:f('實際曝光日期',6)};
+      rowInfo.push({kind:'header',col:{...col}});return;}
+    const sec=detectSec(a),name=normName(r[col.name]);
+    if(!sec||!name){rowInfo.push({kind:'other',col:{...col}});return;}
+    const key=sec+'|'+name;
+    let it=byKey[key];
+    if(!it){it=byKey[key]={key,sec,name,order:items.length,rows:[],window:new Map(),locked:new Map(),hasLocked:false,
+      dashCount:0,emptyActCount:0,laneHint:0,standing:false,dateTexts:[],unknownWin:false};items.push(it);}
+    const dateTxt=String(r[col.date]||''),actTxt=String(r[col.act]||''),laneTxt=String(r[col.lane]||'');
+    const dR=parseDates(dateTxt,ctx),aR=parseDates(actTxt,ctx);
+    if(dateTxt.trim())it.dateTexts.push(dateTxt.trim().split('\n')[0]);
+    if(/^\s*[~～]/.test(normTxt(dateTxt)))it.standing=true;
+    if(dR.kind==='ok'){dR.days.forEach((lab,d)=>{if(!it.window.has(d)||!it.window.get(d))it.window.set(d,lab);});}
+    else if(dR.kind==='bad'){checks.push({lv:'warn',sec,msg:`<b>${esc(name)}</b>：看不懂「日期」欄「${esc(dateTxt.trim())}」，請改成像 12/1-12/15 的寫法`});it.unknownWin=true;}
+    else it.unknownWin=true;
+    if(dR.kind==='ok'&&dR.bad.length)checks.push({lv:'info',sec,msg:`<b>${esc(name)}</b>：日期欄這段沒有日期，已略過：「${esc(dR.bad.join(' / '))}」`});
+    if(aR.kind==='ok'){it.hasLocked=true;aR.days.forEach((lab,d)=>{if(!it.locked.has(d)||!it.locked.get(d))it.locked.set(d,lab);});}
+    else if(aR.kind==='dash')it.dashCount++;
+    else if(aR.kind==='bad'){checks.push({lv:'warn',sec,msg:`<b>${esc(name)}</b>：看不懂「實際曝光日期」「${esc(actTxt.trim())}」，先當作沒填、改自動排`});it.emptyActCount++;}
+    else it.emptyActCount++;
+    if(!it.laneHint)it.laneHint=firstInt(laneTxt);
+    it.rows.push(ri);
+    rowInfo.push({kind:'data',col:{...col},key,winDays:dR.kind==='ok'?dR.days:null,origLane:laneTxt,origAct:actTxt});
+  });
+  items.forEach(it=>{
+    if(!it.window.size&&it.unknownWin){
+      if(it.dateTexts.length===0&&!it.hasLocked)checks.push({lv:'warn',sec:it.sec,msg:`<b>${esc(it.name)}</b>：沒填活動日期，暫時當整月都可以排，請跟 PIC 確認走期`});
+      it.window=new Map(allDays);it.assumedWin=true;
+    }
+    it.locked.forEach((lab,d)=>{if(!lab&&it.window.get(d))it.locked.set(d,it.window.get(d));});
+  });
+  return {rows,rowInfo,items,checks};
+}
+
+/* ================= 排程 ================= */
+function laneCount(id){return Math.max(1,+document.getElementById('n_'+id).value||1);}
+function scheduleAll(model,ctx){
+  const itemSet=ls.get(ITEM_KEY),ignore=document.getElementById('ignoreActual').checked;
+  const minRun=Math.max(1,+document.getElementById('minRun').value||7);
+  const res={};
+  model.items.forEach(it=>{
+    const s=itemSet[it.key]||{};
+    it.pin=+s.pin||0;it.prio=(s.prio!==undefined&&s.prio!=='')?+s.prio:null;
+    const userMode=s.mode||'sheet';it.userMode=userMode;
+    if(userMode==='skip')it.mode='skip';
+    else if(userMode==='auto'||ignore)it.mode=it.window.size?'auto':'none';
+    else if(it.hasLocked)it.mode='lock';
+    else if(it.dashCount>0&&it.emptyActCount===0)it.mode='excluded';
+    else it.mode=it.window.size?'auto':'none';
+  });
+  SECS.forEach(S=>{
+    const L=laneCount(S.id),N=ctx.N,items=model.items.filter(i=>i.sec===S.id);
+    const grid=[];for(let l=0;l<=L;l++)grid[l]=new Array(N+2).fill(null);
+    const pinOf=it=>{const p=it.pin||it.laneHint;return p>=1&&p<=L?p:0;};
+    const checks=model.checks;
+    // ---- ① 鎖定（依表上實際曝光日期）----
+    items.filter(i=>i.mode==='lock').forEach(it=>{
+      const pref=pinOf(it),moved={},over=[],outside=[];
+      [...it.locked.keys()].sort((a,b)=>a-b).forEach(d=>{
+        const lab=it.locked.get(d)||'';
+        if(!it.window.has(d)&&!it.assumedWin&&it.window.size)outside.push(d);
+        let lane=0;
+        if(pref&&!grid[pref][d])lane=pref;
+        if(!lane)for(let l=1;l<=L;l++)if(!grid[l][d]&&grid[l][d-1]&&grid[l][d-1].it===it){lane=l;break;}
+        if(!lane)for(let l=1;l<=L;l++)if(!grid[l][d]){lane=l;break;}
+        if(!lane){over.push(d);return;}
+        if(pref&&lane!==pref){const by=grid[pref][d].it.name;(moved[by]=moved[by]||[]).push(d);}
+        grid[lane][d]={it,lab,lock:true};
+      });
+      const mv=Object.entries(moved);
+      if(mv.length)checks.push({lv:'warn',sec:S.id,msg:`<b>${esc(it.name)}</b>：實際曝光排序填 ${S.lane}${pref}，但那一排 ${mv.map(([by,ds])=>`${fmtDays(ds,ctx)} 已經是「${esc(by)}」`).join('、')}，已改排到同一天的空版位 → 排序要擇一修正`});
+      if(over.length)checks.push({lv:'err',sec:S.id,msg:`<b>${esc(it.name)}</b>：${fmtDays(over,ctx)} ${S.title}已經 ${L} 格全滿，這幾天排不進去（爆版）`});
+      if(outside.length)checks.push({lv:'err',sec:S.id,msg:`<b>${esc(it.name)}</b>：實際曝光 ${fmtDays(outside,ctx)} 超出活動走期（${esc(it.dateTexts.join('、'))}）`});
+    });
+    // ---- ② 自動排（沒填實際曝光日期的）：逐日挑選 → 分配版位 ----
+    const auto=items.filter(i=>i.mode==='auto');
+    const st=new Map();
+    auto.forEach((it,i)=>st.set(it,{days:0,run:0,inc:false,order:i,
+      p:it.prio!==null?it.prio:((it.standing?1000:0)+it.window.size)}));
+    for(let d=1;d<=N;d++){
+      const free=[];for(let l=1;l<=L;l++)if(!grid[l][d])free.push(l);
+      const cands=auto.filter(it=>it.window.has(d));
+      let chosen=cands;
+      if(cands.length>free.length){
+        // 先讓昨天在檔上的繼續，再補空位；之後只有「優先度更高」或「同優先度但天數落後一整段」才換檔，避免切成零碎的 1～2 天
+        const by=(a,b)=>{const A=st.get(a),B=st.get(b);return A.p-B.p||A.days-B.days||A.order-B.order;};
+        chosen=cands.filter(it=>st.get(it).inc).sort(by).slice(0,free.length);
+        const waits=cands.filter(it=>!chosen.includes(it)).sort(by);
+        while(chosen.length<free.length&&waits.length)chosen.push(waits.shift());
+        const remain=it=>{let c=0;it.window.forEach((_,x)=>{if(x>=d)c++;});return c;};
+        let g=0;
+        while(waits.length&&g++<60){
+          const W=waits[0],w=st.get(W);
+          let worst=null;
+          chosen.forEach(it=>{const s=st.get(it);
+            if(s.p>w.p){if(!worst||s.p>st.get(worst).p)worst=it;return;}
+            if(s.p===w.p&&s.inc&&s.run>=minRun&&w.days+minRun<=s.days&&remain(W)>=Math.ceil(minRun/2)){
+              if(!worst||(st.get(worst).p===s.p&&s.days>st.get(worst).days))worst=it;}
+          });
+          if(!worst)break;
+          chosen[chosen.indexOf(worst)]=W;waits.shift();waits.push(worst);waits.sort(by);
+        }
+      }
+      const placed=new Set();
+      chosen.forEach(it=>{for(let l=1;l<=L;l++){const c=grid[l][d-1];if(c&&c.it===it&&!grid[l][d]){grid[l][d]={it,lab:it.window.get(d)||''};placed.add(it);break;}}});
+      chosen.filter(it=>!placed.has(it)).sort((a,b)=>(pinOf(b)?1:0)-(pinOf(a)?1:0)).forEach(it=>{
+        let lane=0;const p=pinOf(it);
+        if(p&&!grid[p][d])lane=p;
+        if(!lane){let best=0,bu=0;for(let l=1;l<=L;l++){if(grid[l][d])continue;let u=0;for(let x=1;x<d;x++)if(grid[l][x]&&grid[l][x].it===it)u++;if(u>bu){bu=u;best=l;}}lane=best;}
+        if(!lane){let best=0,br=-1;for(let l=1;l<=L;l++){if(grid[l][d])continue;let r=0;for(let x=d;x<=N&&!grid[l][x];x++)r++;if(r>br){br=r;best=l;}}lane=best;}
+        if(lane){grid[lane][d]={it,lab:it.window.get(d)||''};placed.add(it);}
+      });
+      auto.forEach(it=>{const s=st.get(it);if(placed.has(it)){s.days++;s.run=s.inc?s.run+1:1;s.inc=true;}else{s.inc=false;s.run=0;}});
+    }
+    // ---- ③ 同一檔盡量集中在同一排（同一天兩排互換，不改變每天上的活動）----
+    const hard=new Map(),soft=new Map();
+    items.forEach(it=>{const p=pinOf(it);if(!p)return;if(it.mode==='lock'||it.pin)hard.set(it,p);else soft.set(it,p);});
+    consolidate(grid,L,N,hard,soft);
+    res[S.id]={L,grid,items};
+  });
+  // ---- ④ 檢查：沒排到、空格可補 ----
+  SECS.forEach(S=>{
+    const {L,grid,items}=res[S.id];const N=ctx.N;
+    items.forEach(it=>{
+      it.placed=new Map();
+      for(let l=1;l<=L;l++)for(let d=1;d<=N;d++){const c=grid[l][d];if(c&&c.it===it)it.placed.set(d,l);}
+      if(it.mode==='auto'){
+        if(!it.placed.size)model.checks.push({lv:'err',sec:S.id,msg:`<b>${esc(it.name)}</b>：走期內版位全滿，這個月完全沒排到（可設定優先度，或把別檔的實際曝光日期縮短）`});
+        else if(it.placed.size<it.window.size)model.checks.push({lv:'info',sec:S.id,msg:`<b>${esc(it.name)}</b>（自動排）：走期內 ${it.window.size} 天，排到 ${it.placed.size} 天（${fmtDays([...it.placed.keys()],ctx)}）`});
+      }
+      if(it.mode==='none'&&!it.window.size&&!it.hasLocked)model.checks.push({lv:'info',sec:S.id,msg:`<b>${esc(it.name)}</b>：活動走期不在本月，未排入`});
+    });
+    if(S.id==='bank')return;
+    const sugg=new Map();let empty=0;
+    for(let d=1;d<=N;d++){let e=0;for(let l=1;l<=L;l++)if(!grid[l][d])e++;if(!e)continue;empty+=e;
+      items.forEach(it=>{if(['skip','excluded'].includes(it.mode))return;if(it.window.has(d)&&!it.placed.has(d)&&!it.assumedWin){(sugg.get(it)||sugg.set(it,[]).get(it)).push(d);}});}
+    if(empty){
+      const s=[...sugg.entries()].map(([it,ds])=>`「${esc(it.name.slice(0,18))}」可補 ${fmtDays(ds,ctx)}`).join('；');
+      model.checks.push({lv:S.id==='bigB'?'warn':'info',sec:S.id,msg:`${S.title}共有 <b>${empty}</b> 格空白${s?`。走期內可以補空格的：${s}`:''}`});
+    }
+  });
+  return res;
+}
+function consolidate(grid,L,N,hard,soft){
+  const cost=()=>{let c=0;const lanesOf=new Map();
+    for(let l=1;l<=L;l++)for(let d=1;d<=N;d++){const x=grid[l][d];if(!x)continue;
+      (lanesOf.get(x.it)||lanesOf.set(x.it,new Set()).get(x.it)).add(l);
+      const p=grid[l][d-1];if(!p||p.it!==x.it)c++;
+      if(hard.has(x.it)&&hard.get(x.it)!==l)c+=100000;
+      if(soft.has(x.it)&&soft.get(x.it)!==l)c+=3;}
+    lanesOf.forEach(s=>c+=(s.size-1)*1000);return c;};
+  const swap=(A,B,a,b)=>{for(let d=a;d<=b;d++){const t=grid[A][d];grid[A][d]=grid[B][d];grid[B][d]=t;}};
+  let cur=cost(),guard=0,improved=true;
+  while(improved&&guard++<300){improved=false;
+    outer:for(let l=1;l<=L;l++)for(let d=1;d<=N;d++){
+      const x=grid[l][d];if(!x)continue;const prev=grid[l][d-1];if(prev&&prev.it===x.it)continue;
+      let e=d;while(e<N&&grid[l][e+1]&&grid[l][e+1].it===x.it)e++;
+      for(let m=1;m<=L;m++){if(m===l)continue;swap(l,m,d,e);const c2=cost();if(c2<cur){cur=c2;improved=true;break outer;}swap(l,m,d,e);}
+    }
+  }
+}
+function fmtDays(ds,ctx){
+  ds=[...new Set(ds)].sort((a,b)=>a-b);const out=[];let a=null,p=null;const m=ctx.tMon;
+  ds.forEach(d=>{if(a===null){a=p=d;return;}if(d===p+1){p=d;return;}out.push(a===p?`${m}/${a}`:`${m}/${a}-${m}/${p}`);a=p=d;});
+  if(a!==null)out.push(a===p?`${m}/${a}`:`${m}/${a}-${m}/${p}`);return out.join('、');
+}
+/* 依標籤分組的日期文字：有波段標籤時「12/7-12/14 第二波預告」一行一段 */
+function fmtDaysLabeled(dayLab,ctx){
+  const ds=[...dayLab.keys()].sort((a,b)=>a-b);if(!ds.length)return '';
+  const labs=[...new Set(ds.map(d=>dayLab.get(d)||''))];
+  if(labs.length===1&&!labs[0])return fmtDays(ds,ctx);
+  return labs.map(lb=>{const sub=ds.filter(d=>(dayLab.get(d)||'')===lb);return fmtDays(sub,ctx)+(lb?' '+lb:'');}).join('\n');
+}
+
+/* ================= 樣式 ================= */
+let STYLES={};
+function computeStyles(model){
+  const saved=ls.get(STYLE_KEY);STYLES={};const used=new Set();
+  model.items.forEach(it=>{const sv=saved[it.name];const c=(sv&&sv.color)||knownColor(it.name);if(c)used.add(c.toUpperCase());});
+  let pi=0;
+  const ordered=[...model.items.filter(i=>i.sec!=='bank'),...model.items.filter(i=>i.sec==='bank')];
+  ordered.forEach(it=>{
+    if(STYLES[it.name])return;
+    if(it.sec==='bank'&&!saved[it.name]&&!knownColor(it.name)){STYLES[it.name]={short:autoShort(it.name),color:'FFFFFF',custom:false};return;}
+    const sv=saved[it.name]||{};
+    let color=sv.color||knownColor(it.name);
+    if(!color){while(pi<PAL.length*2&&used.has(PAL[pi%PAL.length]))pi++;color=PAL[pi%PAL.length];used.add(color);pi++;}
+    STYLES[it.name]={short:sv.short||autoShort(it.name),color:color.replace('#','').toUpperCase(),custom:!!(sv.short||sv.color)};
+  });
+}
+function cellLook(c,secId){
+  if(!c)return null;
+  const st=STYLES[c.it.name]||{short:c.it.name,color:'D9D9D9'};
+  const plain=SEC[secId].plain;
+  const bg=plain?'FFFFFF':st.color;
+  const text=plain?(c.lab?c.it.name+'\n'+c.lab:c.it.name):(st.short+(c.lab?'\n'+c.lab:''));
+  return {bg,fg:textColorFor(bg),text};
+}
+
+/* ================= 主流程 ================= */
+let MODEL=null,RES=null,CTX=null;
+function run(opts){
+  opts=opts||{};
+  const rawEl=document.getElementById('raw');
+  const rows=parseDelimited(rawEl.value);
+  if(!opts.keepMonth){const dm=detectMonth(rows);if(dm&&dm!==document.getElementById('ym').value){document.getElementById('ym').value=dm;toast('已依表頭把月份設為 '+dm);}}
+  CTX=ctxNow();
+  MODEL=buildModel(rows,CTX);
+  if(!MODEL.items.length){document.getElementById('info').textContent='沒有解析到任何活動，請確認是整張「會員專區」貼上（A欄要有版位名稱）';return;}
+  computeStyles(MODEL);
+  RES=scheduleAll(MODEL,CTX);
+  const cnt=SECS.map(S=>`${S.title.replace('會員獨享','').replace('會員中心 ','')} ${MODEL.items.filter(i=>i.sec===S.id).length}`).join('｜');
+  document.getElementById('info').textContent=`${CTX.y}/${CTX.tMon}：共 ${MODEL.items.length} 檔（${cnt}）`;
+  renderChecks();renderBoard();renderBack();renderSettings();
+  saveHistory();
+}
+function renderChecks(){
+  const order={err:0,warn:1,info:2};
+  const list=MODEL.checks.slice().sort((a,b)=>order[a.lv]-order[b.lv]||SECS.findIndex(s=>s.id===a.sec)-SECS.findIndex(s=>s.id===b.sec));
+  const c={err:0,warn:0,info:0};list.forEach(x=>c[x.lv]++);
+  document.getElementById('checkSum').innerHTML=(c.err?`<span class="s-err">需處理 ${c.err}</span>`:'<span class="s-ok">沒有撞期／爆版</span>')+(c.warn?`<span class="s-warn">建議確認 ${c.warn}</span>`:'')+(c.info?`<span class="s-info">提醒 ${c.info}</span>`:'');
+  document.getElementById('checks').innerHTML=list.map(x=>`<li class="${x.lv}">${x.lv==='err'?'⛔':x.lv==='warn'?'⚠️':'ℹ️'} 【${SEC[x.sec]?SEC[x.sec].title:''}】${x.msg}</li>`).join('')||'<li class="ok">✅ 全部檢查通過</li>';
+}
+function laneLabel(S,l){return S.id==='strip'?S.lane:S.lane+l;}
+function dayHeader(withLabelCols){
+  const {y,tMon,N}=CTX,W=['日','一','二','三','四','五','六'];
+  let h='<tr>'+(withLabelCols?"<th class='rh'>版位＼日</th>":'');
+  for(let d=1;d<=N;d++){const wd=new Date(y,tMon-1,d).getDay();h+=`<th class='${wd===0||wd===6?'we':''}'>${tMon}/${d}<span class='wd'>${W[wd]}</span></th>`;}
+  return h+'</tr>';
+}
+function renderBoard(){
+  let h='<thead>'+dayHeader(true)+'</thead><tbody>';
+  const N=CTX.N;let autoCells=0;
+  SECS.forEach(S=>{
+    const {L,grid}=RES[S.id];
+    h+=`<tr><td class='grp' colspan='${N+1}'>${S.title}</td></tr>`;
+    for(let l=1;l<=L;l++){
+      h+=`<tr><td class='rh'>${laneLabel(S,l)}</td>`;
+      for(let d=1;d<=N;d++){const c=grid[l][d];
+        if(!c){h+="<td class='empty'>—</td>";continue;}
+        const k=cellLook(c,S.id);if(!c.lock)autoCells++;
+        h+=`<td class='${c.lock?'':'auto'}' style="background:#${k.bg};color:${k.fg}" title="${esc(c.it.name)}${c.lock?'（依表鎖定）':'（自動排）'}">${esc(k.text).replace(/\n/g,'<br>')}</td>`;}
+      h+='</tr>';
+    }
+  });
+  document.getElementById('board').innerHTML=h+'</tbody>';
+  document.getElementById('boardInfo').textContent=autoCells?`自動排的格子：${autoCells} 格（虛線框）`:'全部依表上的實際曝光日期';
+}
+/* 產生貼回 Google Sheet 用的 HTML（含底色，小B／橫幅連續相同合併） */
+function sheetHTML(secIds,withHeader){
+  const N=CTX.N;let rowsH=[],rowsT=[];
+  if(withHeader){
+    const W=['日','一','二','三','四','五','六'];
+    let a='<tr><td>區塊</td><td>版位</td>',b='<tr><td></td><td></td>';let ta=['區塊','版位'],tb=['',''];
+    for(let d=1;d<=N;d++){a+=`<td>${CTX.tMon}/${d}</td>`;b+=`<td>${W[new Date(CTX.y,CTX.tMon-1,d).getDay()]}</td>`;ta.push(`${CTX.tMon}/${d}`);tb.push(W[new Date(CTX.y,CTX.tMon-1,d).getDay()]);}
+    rowsH.push(a+'</tr>',b+'</tr>');rowsT.push(ta.join('\t'),tb.join('\t'));
+  }
+  secIds.forEach(id=>{const S=SEC[id],{L,grid}=RES[id];
+    for(let l=1;l<=L;l++){
+      let h='<tr>',t=[];
+      if(withHeader){h+=`<td>${l===1?S.title:''}</td><td>${laneLabel(S,l)}</td>`;t.push(l===1?S.title:'',laneLabel(S,l));}
+      let d=1;
+      while(d<=N){
+        const k=cellLook(grid[l][d],id);const txt=k?k.text:'';
+        let span=1;
+        if(S.merge)while(d+span<=N){const k2=cellLook(grid[l][d+span],id);if((k2?k2.text:'')!==txt||(k2?k2.bg:'')!==(k?k.bg:''))break;span++;}
+        const sty=k?`background-color:#${k.bg};color:${k.fg};`:'background-color:#ffffff;';
+        h+=`<td${span>1?` colspan="${span}"`:''} style="${sty}text-align:center;vertical-align:middle;">${esc(txt).replace(/\n/g,'<br>')}</td>`;
+        t.push(txt.replace(/\n/g,' '));for(let k3=1;k3<span;k3++)t.push('');
+        d+=span;
+      }
+      rowsH.push(h+'</tr>');rowsT.push(t.join('\t'));
+    }
+  });
+  return {html:'<table style="border-collapse:collapse">'+rowsH.join('')+'</table>',txt:rowsT.join('\n')};
+}
+async function copyRich(html,txt,msg){
+  try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);toast(msg);return;}catch(e){}
+  const div=document.createElement('div');div.contentEditable='true';div.style.cssText='position:fixed;left:-9999px;top:0';div.innerHTML=html;document.body.appendChild(div);
+  const r=document.createRange();r.selectNodeContents(div);const s=getSelection();s.removeAllRanges();s.addRange(r);
+  let ok=false;try{ok=document.execCommand('copy');}catch(e){}
+  s.removeAllRanges();div.remove();toast(ok?msg:'複製失敗，請改用 Chrome 開啟本工具');
+}
+
+/* ================= 回填 ================= */
+function backValues(){
+  const out=[];
+  MODEL.rowInfo.forEach((ri,i)=>{
+    const r=MODEL.rows[i]||[],c=ri.col;
+    if(ri.kind!=='data'){out.push({orig:true,lane:r[c.lane]||'',act:r[c.act]||''});return;}
+    const it=MODEL.items.find(x=>x.key===ri.key);
+    if(it.mode==='excluded'){out.push({it,lane:ri.origLane,act:ri.origAct,keep:true});return;}
+    if(it.mode==='skip'){out.push({it,lane:'-',act:'-'});return;}
+    const dayLab=new Map(),lanes=[];
+    [...it.placed.keys()].sort((a,b)=>a-b).forEach(d=>{
+      if(ri.winDays&&it.rows.length>1&&!ri.winDays.has(d))return;
+      const cell=RES[it.sec].grid[it.placed.get(d)][d];dayLab.set(d,cell.lab||'');
+      const ln=it.placed.get(d);if(!lanes.includes(ln))lanes.push(ln);});
+    if(!dayLab.size){out.push({it,lane:'-',act:'-',days:0});return;}
+    const S=SEC[it.sec];
+    out.push({it,lane:S.id==='strip'?'1':lanes.join('、'),act:fmtDaysLabeled(dayLab,CTX),days:dayLab.size});
+  });
+  return out;
+}
+const cmpNorm=s=>normTxt(s).replace(/\s+/g,'').replace(/、/g,',');
+function renderBack(){
+  const vals=backValues();let h='<thead><tr><th>版位區</th><th>活動項目</th><th>活動走期（日期欄）</th><th style="width:90px">實際曝光排序</th><th>實際曝光日期</th><th style="width:60px">天數</th><th style="width:70px">狀態</th></tr></thead><tbody>';
+  let lastSec=null,chg=0;
+  MODEL.rowInfo.forEach((ri,i)=>{
+    if(ri.kind!=='data')return;const v=vals[i],it=v.it,r=MODEL.rows[i];
+    if(it.sec!==lastSec){h+=`<tr class='secrow'><td colspan='7'>${SEC[it.sec].title}</td></tr>`;lastSec=it.sec;}
+    const cl=cmpNorm(v.lane)!==cmpNorm(ri.origLane),ca=cmpNorm(v.act)!==cmpNorm(ri.origAct);if(cl||ca)chg++;
+    const tag=it.mode==='lock'?"<span class='tag t-lock'>依表</span>":it.mode==='auto'?"<span class='tag t-auto'>自動排</span>":it.mode==='skip'?"<span class='tag t-skip'>不排</span>":it.mode==='excluded'?"<span class='tag t-skip'>表上填-</span>":"<span class='tag t-skip'>本月無</span>";
+    h+=`<tr><td>${esc(SEC[it.sec].title)}</td><td>${esc(it.name)}</td><td style="white-space:pre-line">${esc(r[ri.col.date]||'')}</td>
+      <td class='${cl?'chg':''}' title="原本：${esc(ri.origLane)}">${esc(v.lane)}</td><td class='${ca?'chg':''}' style="white-space:pre-line" title="原本：${esc(ri.origAct)}">${esc(v.act)}</td>
+      <td>${v.days!==undefined?v.days:''}</td><td>${tag}</td></tr>`;
+  });
+  document.getElementById('backTable').innerHTML=h+'</tbody>';
+  document.getElementById('backInfo').textContent=chg?`有 ${chg} 列跟表上原本的不一樣（黃底）`:'跟表上原本填的完全一致';
+}
+function copyBack(){
+  const vals=backValues();
+  const html='<table>'+vals.map(v=>`<tr><td>${esc(v.lane).replace(/\n/g,'<br>')}</td><td>${esc(v.act).replace(/\n/g,'<br>')}</td></tr>`).join('')+'</table>';
+  const txt=toTSV(vals.map(v=>[v.lane,v.act]));
+  copyRich(html,txt,`已複製 ${vals.length} 列，請點會員專區「實際曝光排序」欄第1列貼上`);
+}
+function downloadCSV(){
+  const head=['版位區','版位','活動項目','活動走期','實際曝光排序','實際曝光日期','曝光天數','狀態'];
+  const rows=[];
+  MODEL.items.forEach(it=>{
+    const S=SEC[it.sec];const lanes=[...new Set([...it.placed.values()])];
+    const dl=new Map();[...it.placed.keys()].forEach(d=>dl.set(d,RES[it.sec].grid[it.placed.get(d)][d].lab||''));
+    rows.push([S.title,lanes.map(l=>laneLabel(S,l)).join('、'),it.name,it.dateTexts.join(' / '),lanes.join('、'),fmtDaysLabeled(dl,CTX),it.placed.size,
+      {lock:'依表',auto:'自動排',skip:'不排',excluded:'表上填-',none:'本月無'}[it.mode]]);
+  });
+  const csv=[head,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));
+  a.download=`會員版位排程_${document.getElementById('ym').value}.csv`;document.body.appendChild(a);a.click();a.remove();toast('CSV 已下載');
+}
+
+/* ================= 活動設定 ================= */
+function renderSettings(){
+  const itemSet=ls.get(ITEM_KEY);
+  let h='<thead><tr><th>版位區</th><th>活動項目</th><th style="width:130px">走期</th><th style="width:96px">模式</th><th style="width:90px">指定版位</th><th style="width:70px">優先度</th><th>短名（色塊文字）</th><th style="width:80px">顏色</th><th>預覽</th></tr></thead><tbody>';
+  let lastSec=null;
+  MODEL.items.forEach((it,idx)=>{
+    if(it.sec!==lastSec){h+=`<tr class='secrow'><td colspan='9'>${SEC[it.sec].title}</td></tr>`;lastSec=it.sec;}
+    const S=SEC[it.sec],L=RES[it.sec].L,s=itemSet[it.key]||{},st=STYLES[it.name];
+    const opts=Array.from({length:L},(_,i)=>`<option value="${i+1}" ${+s.pin===i+1?'selected':''}>${laneLabel(S,i+1)}</option>`).join('');
+    h+=`<tr data-i="${idx}"><td>${esc(S.title)}</td><td>${esc(it.name)}</td><td style="white-space:pre-line">${esc(it.dateTexts.join('\n'))}</td>
+      <td><select data-k="mode"><option value="sheet">依表</option><option value="auto" ${s.mode==='auto'?'selected':''}>自動排</option><option value="skip" ${s.mode==='skip'?'selected':''}>不排</option></select></td>
+      <td><select data-k="pin"><option value="">依表排序</option>${opts}</select></td>
+      <td><input type="number" data-k="prio" min="1" style="width:60px" placeholder="自動" value="${s.prio!==undefined?s.prio:''}"></td>
+      <td><textarea data-k="short" rows="2">${esc(st.short)}</textarea></td>
+      <td><input type="color" data-k="color" value="#${st.color.toLowerCase()}" style="width:52px;height:30px;padding:0;border:0"></td>
+      <td><span class="swatch" style="background:#${S.plain?'FFFFFF':st.color};color:${textColorFor(S.plain?'FFFFFF':st.color)};border:1px solid #ddd">${esc(S.plain?it.name:st.short)}</span></td></tr>`;
+  });
+  const tb=document.getElementById('setTable');tb.innerHTML=h+'</tbody>';
+  tb.querySelectorAll('[data-k]').forEach(el=>{el.onchange=()=>{
+    const it=MODEL.items[+el.closest('tr').dataset.i],k=el.dataset.k;
+    if(k==='short'||k==='color'){const sv=ls.get(STYLE_KEY);sv[it.name]=sv[it.name]||{};
+      sv[it.name][k]=k==='color'?el.value.replace('#','').toUpperCase():el.value;ls.set(STYLE_KEY,sv);}
+    else{const m=ls.get(ITEM_KEY);m[it.key]=m[it.key]||{};
+      if(el.value===''||(k==='mode'&&el.value==='sheet'))delete m[it.key][k];else m[it.key][k]=k==='mode'?el.value:+el.value;
+      if(!Object.keys(m[it.key]).length)delete m[it.key];ls.set(ITEM_KEY,m);}
+  };});
+}
+function resetStyles(){if(!MODEL)return;const sv=ls.get(STYLE_KEY);MODEL.items.forEach(it=>delete sv[it.name]);ls.set(STYLE_KEY,sv);run({keepMonth:true});toast('已恢復自動短名／顏色');}
+
+/* ================= 歷史、上傳、貼上 ================= */
+const CFG_IDS=['n_bigB','n_smallB','n_strip','n_bank','n_app','minRun'];
+function saveHistory(){const h=ls.get(HIST_KEY);const ym=document.getElementById('ym').value;
+  h[ym]={raw:document.getElementById('raw').value,cfg:Object.fromEntries(CFG_IDS.map(id=>[id,document.getElementById(id).value])),ignore:document.getElementById('ignoreActual').checked,at:Date.now()};
+  const keys=Object.keys(h).sort();while(keys.length>24)delete h[keys.shift()];
+  ls.set(HIST_KEY,h);fillHistory();}
+function fillHistory(){const h=ls.get(HIST_KEY),sel=document.getElementById('histSelect');
+  sel.innerHTML='<option value="">— 之前排過的月份 —</option>'+Object.keys(h).sort().reverse().map(k=>`<option value="${k}">${k}</option>`).join('');}
+function loadHistory(){const k=document.getElementById('histSelect').value;if(!k)return;const rec=ls.get(HIST_KEY)[k];if(!rec)return;
+  document.getElementById('ym').value=k;document.getElementById('raw').value=rec.raw;
+  CFG_IDS.forEach(id=>{if(rec.cfg&&rec.cfg[id])document.getElementById(id).value=rec.cfg[id];});
+  document.getElementById('ignoreActual').checked=!!rec.ignore;
+  run({keepMonth:true});toast('已載入 '+k);}
+function cellTextOf(td){const c=td.cloneNode(true);c.querySelectorAll('br').forEach(b=>b.replaceWith('\n'));return (c.textContent||'').replace(/\u00a0/g,' ');}
+function htmlTableToRows(html){
+  const doc=new DOMParser().parseFromString(html,'text/html');const trs=[...doc.querySelectorAll('tr')];if(!trs.length)return null;
+  const grid=[];const pend={};// rowspan
+  trs.forEach((tr,ri)=>{const row=grid[ri]=grid[ri]||[];let ci=0;
+    [...tr.children].forEach(td=>{while(row[ci]!==undefined)ci++;
+      const t=cellTextOf(td),cs=+td.getAttribute('colspan')||1,rs=+td.getAttribute('rowspan')||1;
+      for(let r=0;r<rs;r++){const rr=grid[ri+r]=grid[ri+r]||[];for(let c=0;c<cs;c++)rr[ci+c]=(c===0)?t:'';}
+      ci+=cs;});});
+  return grid.map(r=>Array.from(r,v=>v===undefined?'':v));
+}
+let WB=null;
+function loadXLSXLib(){return new Promise((ok,ng)=>{if(window.XLSX)return ok();const s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=ok;s.onerror=()=>ng(new Error('load'));document.head.appendChild(s);});}
+async function onXlsx(e){const f=e.target.files[0];if(!f)return;
+  try{await loadXLSXLib();}catch(err){toast('讀取 .xlsx 需要網路連線，請改用貼上');return;}
+  WB=XLSX.read(await f.arrayBuffer(),{type:'array'});
+  const names=WB.SheetNames.filter(n=>/會員專區/.test(n));const sel=document.getElementById('sheetPick');
+  if(!names.length){toast('找不到名稱含「會員專區」的分頁');return;}
+  sel.innerHTML=names.map(n=>`<option>${esc(n)}</option>`).join('');document.getElementById('sheetPickWrap').style.display='';
+  pickSheet();}
+function pickSheet(){const n=document.getElementById('sheetPick').value;if(!WB||!n)return;
+  const rows=XLSX.utils.sheet_to_json(WB.Sheets[n],{header:1,raw:false,defval:''});
+  document.getElementById('raw').value=toTSV(rows);run();}
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('on'),2600);}
+
+document.getElementById('raw').addEventListener('paste',e=>{
+  const h=e.clipboardData&&e.clipboardData.getData('text/html');
+  if(h&&/<table/i.test(h)){const rows=htmlTableToRows(h);if(rows&&rows.length){e.preventDefault();document.getElementById('raw').value=toTSV(rows);setTimeout(()=>run(),0);return;}}
+  setTimeout(()=>run(),0);
+});
+document.getElementById('goBtn').onclick=()=>run();
+document.getElementById('applySetBtn').onclick=()=>{run({keepMonth:true});toast('已套用設定並重新排程');};
+document.getElementById('resetStyleBtn').onclick=resetStyles;
+document.getElementById('histSelect').onchange=loadHistory;
+document.getElementById('xlsxFile').onchange=onXlsx;
+document.getElementById('sheetPick').onchange=pickSheet;
+document.getElementById('copyMainBtn').onclick=()=>{const r=sheetHTML(['bigB','smallB','strip','bank'],false);copyRich(r.html,r.txt,'已複製！請點大B1那一列的第一天（通常 G3）貼上');};
+document.getElementById('copyAppBtn').onclick=()=>{const r=sheetHTML(['app'],false);copyRich(r.html,r.txt,'已複製！請點卡1那一列的第一天（通常 G40）貼上');};
+document.getElementById('copyAllBtn').onclick=()=>{const r=sheetHTML(SECS.map(s=>s.id),true);copyRich(r.html,r.txt,'已複製整張（含表頭）');};
+document.getElementById('copyBackBtn').onclick=copyBack;
+document.getElementById('csvBtn').onclick=downloadCSV;
+document.getElementById('ym').onchange=()=>run({keepMonth:true});
+['ignoreActual',...CFG_IDS].forEach(id=>document.getElementById(id).onchange=()=>run({keepMonth:true}));
+
+/* 第一次打開：放 2026/12 的示範資料 */
+const DEMO="2026.12月 會員專區 AD 版位排程：示意圖，各專案 PIC 請於 11/13（五）中午12點前(*11/16已收單)\n版位（628×300｜200KB）\t項次\tPIC\t活動項目\t日期\t實際曝光排序\t實際曝光日期\t網址\n會員專區（首頁＞會員大b）\t1\tEason\t會員新會員大禮包\t~12/31\t3\t12/16-12/23\thttps://meet.eslite.com/tw/tc/news/202512220002\n會員專區（首頁＞會員大b）\t2\t國議，玫瑜\t<單筆$888，驚喜任你抓>滿額贈代幣兌換券，最高可獲得單人來回機票兌換券\t12/1-12/6 第一波書店抓倒數\t1\t12/1-12/6 第一波書店抓倒數\t第一波網址\n會員專區（首頁＞會員大b）\t2\t國議，玫瑜\t<單筆$888，驚喜任你抓>滿額贈代幣兌換券，最高可獲得單人來回機票兌換券\t\"12/7-12/14 第二波預告\n12/15-12/31 第二波正式\"\t1\t\"12/7-12/14 第二波預告\n12/15-12/31 第二波正式\"\t第二波網址\n會員專區（首頁＞會員大b）\t3\t玫瑜\t<愛讀日>圖書買2本書即贈【7-11 熱琥珀小葉奶茶乙杯】(限量4000杯)\t12/24-12/28\t2\t12/24-12/28\thttps://www.eslite.com/event-category/campaign/lovereading\n會員專區（首頁＞會員大b）\t4\t玫瑜\t2026 誠品禮物節\t11/9(早上11:30後)-12/25\t3\t12/1-12/15\thttps://events.eslite.com/campaign/giftfestival/index.html\n會員專區（首頁＞會員大b）\t5\tEason\t<白卡會員>單筆消費滿$300抽『澳洲endota｜植萃保養嚴選好禮』\t11/16-12/15\t2\t12/1-12/15\thttps://events.eslite.com/campaign/member_m876_01/index.html\n會員專區（首頁＞會員大b）\t6\tEason\t會員點數攻略頁\t~12/31\t3\t12/24-12/31\thttps://events.eslite.com/campaign/memberpoint_m876/index.html\n會員專區（首頁＞會員大b）\t7\t玫瑜\tKOL合作<年度送禮大賞>\t12/1-12/31\t3\t12/1-12/15\thttps://www.eslite.com/exhibitions/CU202611-00026\n會員專區（首頁＞會員大b）\t8\t其他\tLINE OA\t~12/31\t-\t12/16-12/20\thttps://s.no8.io/link/channels/68vd9TRhOA\n會員專區（首頁＞會員大b）\t9\t其他\t電子書社團曝光-中年展\t11/16-12/31\t2\t\thttps://www.eslite.com/event-category/campaign/ebookgroups-midlife\n會員專區（首頁＞會員大b）\t10\t其他\t電子書社團曝光-社交話題展\t12/11-1/15\t2\t12/21-12/23、12/29-12/31\thttps://www.eslite.com/event-category/campaign/ebookgroups-socializing\n會員專區（首頁＞會員大b）\t11\t郁文\t<OMO>2026誠品年度暢銷指標展\t11/16- 12/25\t6\t12/1-12/25\thttps://www.eslite.com/exhibitions/CU202610-00028\n會員專區（首頁＞會員大b）\t12\t郁文\t<OMO>2026 TOP100暨主題展\t\"12/26-2/28\n(升級主會場：12/26-1/10)\"\t5\t-\thttps://events.eslite.com/campaign/top100/index.html\n會員專區（首頁＞會員大b）\t13\t國議\t2026閱讀職人大賞\t12/26-2/28\t6\t12/26-12/31\thttps://events.eslite.com/2026/261226-award/index.html\n會員專區（首頁＞會員大b）\t14\t國議\t2026用閱讀跨年\t12/6-12/31\t5\t12/7-12/31\thttps://www.eslite.com/exhibitions/CU202611-00110\n會員專區（首頁＞會員大b）\t15\tEason\t點點心願\t12/1-12/31\t3\t12/1-12/6、12/16-12/31\thttps://meet.eslite.com/tw/tc/news/202609180002\n版位（200×300｜ )\t項次\t\t活動項目\t日期\t實際曝光排序\t實際曝光日期\t網址\n會員獨享小卡 \t1\t沂亘\t月月樂讀\t12/1-12/24\t1\t12/1-12/24\thttps://events.eslite.com/campaign/reading/index.html\n會員獨享小卡 \t2\t沂亘\t月月樂讀(線上領桌布)\t12/25-12/31\t1\t12/25-12/31\thttps://events.eslite.com/coupon/260101-bookwallpaper/index.html\n會員獨享小卡 \t3\t沂亘\t與您共五\t12/1-12/31\t2\t12/1、12/3-12/8、12/10-12/15、12/17-12/22、12/24-12/29、12/31\thttps://events.eslite.com/campaign/five/index.html\n會員獨享小卡 \t4\t沂亘\t<小童學卡>週三同樂日\t12/2、12/9、12/16、12/23、12/30\t2\t12/2、12/9、12/16、12/23、12/30\thttps://www.eslite.com/exhibitions/CU202412-00101\n會員獨享小卡 \t5\t沂亘\t藝術在線_誠品畫廊\t12/1-12/31\t3\t12/1-12/7\thttps://www.eslite.com/brand/16377\n會員獨享小卡 \t6\t國議\t2026年度閱讀報告\t12/8-2/28\t3\t12/8-12/31\thttps://events.eslite.com/campaign/readingreport/index.html\n版位（PC 1280×90／APP 716×220｜200KB )\t項次\tPIC\t活動項目\t日期\t實際曝光排序\t實際曝光日期\t網址\n會員獨享橫幅 IMC_圖書鋪底\t1\t郁文\t<EK專案>凱基聯名卡\t~12/31\t-\t-\thttps://events.eslite.com/campaign/ekbank/index.html\n會員獨享橫幅 IMC_圖書鋪底\t2\t國議，玫瑜\t<單筆$888，驚喜任你抓>滿額贈代幣兌換券，最高可獲得單人來回機票兌換券\t12/1-12/6 第一波書店抓倒數\t1\t12/1-12/6 第一波書店抓倒數\t第一波網址\n會員獨享橫幅 IMC_圖書鋪底\t2\t國議，玫瑜\t<單筆$888，驚喜任你抓>滿額贈代幣兌換券，最高可獲得單人來回機票兌換券\t\"12/7-12/14 第二波預告\n12/15-12/31 第二波正式\"\t1\t\"12/7-12/14 第二波預告\n12/15-12/31 第二波正式\"\thttps://events.eslite.com/super888-2/CL2026112400001/index.html\n版位（520×300｜200KB )\t項次\tPIC\t活動項目\t日期\t實際曝光排序\t實際曝光日期\t網址\n銀行\t1\t郁文\t<EK專案>凱基聯名卡\t~12/31\t1\t12/1-12/31\thttps://events.eslite.com/campaign/ekbank/index.html\n銀行\t2\t玫瑜\t凱基銀行\t12/1-12/31\t2\t12/1-12/31\thttps://events.eslite.com/campaign/bank/notice.html#tab24\n銀行\t3\t玫瑜\t遠東銀行\t12/1-12/31\t3\t12/1-12/31\thttps://events.eslite.com/campaign/bank/notice.html#tab01\n銀行\t4\t玫瑜\t玉山銀行\t12/1-12/31\t4\t12/1-12/31\thttps://events.eslite.com/campaign/bank/notice.html#tab09\n銀行\t5\t玫瑜\t彰化銀行\t12/1-12/31\t5\t12/1-12/31\thttps://events.eslite.com/campaign/bank/notice.html#tab04\n銀行\t6\t玫瑜\t台新銀行\t12/1-12/31\t6\t12/1-12/31\thttps://events.eslite.com/campaign/bank/notice.html#tab02\n銀行\t7\t玫瑜\t永豐DAWHO卡\t12/1-12/31\t7\t12/1-12/31\thttps://events.eslite.com/campaign/bank/notice.html#tab08\n銀行\t8\t玫瑜\t滙豐銀行\t12/1-12/31\t8\t12/1-12/31\thttps://events.eslite.com/campaign/bank/notice.html#tab12\n銀行\t9\t玫瑜\t第一銀行\t12/1-12/31\t9\t12/1-12/31\thttps://events.eslite.com/campaign/bank/notice.html#tab03\n銀行\t10\t玫瑜\t華南銀行\t12/1-12/31\t10\t12/1-12/31\thttps://events.eslite.com/campaign/bank/notice.html#tab10\n銀行\t11\t玫瑜\t安泰銀行\t12/1-12/31\t11\t12/1-12/31\thttps://events.eslite.com/campaign/bank/notice.html#tab28\n銀行\t12\t玫瑜\t<愛讀日>圖書買2本書即贈【7-11 熱琥珀小葉奶茶乙杯】(限量4000杯)\t12/24-12/28\t12\t12/24-12/28\thttps://meet.eslite.com/tw/tc/news/202611020007\n版位（1280×90｜200KB )\t項次\tPIC\t活動項目\t日期\t實際曝光排序\t實際曝光日期\t網址\n會員中心 APP橫幅\t1\t郁文\t<EK專案>凱基聯名卡\t~12/31\t\t\thttps://events.eslite.com/campaign/ekbank/index.html\n會員中心 APP橫幅\t2\tEason\t<小童學卡>每週三童樂日\t12/2、12/9、12/16、12/23、12/30\t2\t12/2、12/9、12/16、12/23、12/30\thttps://www.eslite.com/exhibitions/CU202412-00101\n會員中心 APP橫幅\t3\t玫瑜\t2026 誠品禮物節\t11/9(早上11:30後)-12/25\t4\t12/1-12/24\thttps://events.eslite.com/campaign/giftfestival/index.html\n會員中心 APP橫幅\t4\t玫瑜\t<愛讀日>圖書買2本書即贈【7-11 熱琥珀小葉奶茶乙杯】(限量4000杯)\t12/24-12/28\t2\t12/24-12/28\thttps://meet.eslite.com/tw/tc/news/202611020007\n會員中心 APP橫幅\t5\t國議，玫瑜\t<單筆$888，驚喜任你抓>滿額贈代幣兌換券，最高可獲得單人福岡來回機票兌換券\t12/1-12/6 第一波書店抓倒數\t1\t12/1-12/31\t第一波網址\n會員中心 APP橫幅\t5\t國議，玫瑜\t<單筆$888，驚喜任你抓>滿額贈代幣兌換券，最高可獲得單人福岡來回機票兌換券\t\"12/7-12/14 第二波預告\n12/15-12/31 第二波正式\"\t1\t12/1-12/31\t第二波網址\n會員中心 APP橫幅\t6\t玫瑜\tKOL合作<年度送禮大賞>\t12/1-12/31\t6\t12/1-12/31\thttps://www.eslite.com/exhibitions/CU202611-00026\n會員中心 APP橫幅\t7\tEason\t<白卡會員>單筆消費滿$300抽『澳洲endota｜植萃保養嚴選好禮』\t11/16-12/15\t5\t12/1-12/15\thttps://events.eslite.com/campaign/member_m876_01/index.html\n會員中心 APP橫幅\t9\t其他\tline oa曝光\t~12/31\t\t\t\n會員中心 APP橫幅\t11\t郁文\t<OMO>2026誠品年度暢銷指標展\t11/16- 12/25\t7\t12/1-12/25\thttps://www.eslite.com/exhibitions/CU202610-00028\n會員中心 APP橫幅\t12\t郁文\t<OMO>2026 TOP100暨主題展\t\"12/26-2/28\n(升級主會場：12/26-1/10)\"\t7\t12/26-12/31\thttps://events.eslite.com/campaign/top100/index.html\n會員中心 APP橫幅\t13\t其他\t電子書社團曝光-中年展\t11/17-12/31\t8\t12/1-12/15\thttps://www.eslite.com/event-category/campaign/ebookgroups-midlife\n會員中心 APP橫幅\t14\t其他\t電子書社團曝光-社交話題展\t12/11-1/15\t8\t12/16-12/31\thttps://www.eslite.com/event-category/campaign/ebookgroups-socializing\n會員中心 APP橫幅\t15.27272727\tEason\t點數活動攻略頁\t~12/31\t4\t12/25-12/31\thttps://events.eslite.com/campaign/memberpoint_m876/index.html\n會員中心 APP橫幅\t16.50699301\t沂亘\t點點心願\t12/1-12/31\t3\t12/1-12/31\thttps://meet.eslite.com/tw/tc/news/202609180002\n會員中心 APP橫幅\t17.74125874\t沂亘\t會員新會員大禮包\t~12/31\t5\t12/16-12/31\thttps://meet.eslite.com/tw/tc/news/202512220002";
+fillHistory();
+(function init(){const h=ls.get(HIST_KEY);const ks=Object.keys(h).sort();
+  if(ks.length){const k=ks[ks.length-1];document.getElementById('histSelect').value=k;loadHistory();}
+  else{document.getElementById('raw').value=DEMO;run();}})();
+</script>
+</body>
+</html>
