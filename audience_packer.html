@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>受眾打包工具</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#1d2330;--muted:#6b7385;--line:#e3e6ec;--ac:#2f5bd3;--ac2:#e8eefc;--ok:#1f8a5b;--warn:#c2410c;--bad:#b42318;--r:10px}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
+header{padding:14px 20px 6px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+header h1{font-size:20px;margin:0}
+#dsinfo{color:var(--muted);font-size:13px}
+#sumbar{position:sticky;top:0;z-index:20;background:rgba(245,246,248,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:8px 20px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:6px 14px;min-width:120px}
+.kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi span{font-size:12px;color:var(--muted)}
+.kpi.main{border-color:var(--ac);background:var(--ac2)}
+.kpi.main b{color:var(--ac)}
+#calc{font-size:12px;color:var(--muted);margin-left:auto}
+main{padding:12px 20px 60px;max-width:1400px}
+details.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:14px}
+details.card>summary{cursor:pointer;padding:12px 16px;font-weight:600;font-size:15px;list-style:none;display:flex;align-items:center;gap:8px}
+details.card>summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+details.card[open]>summary::before{transform:rotate(90deg)}
+details.card>summary small{font-weight:400;color:var(--muted)}
+.body{padding:0 16px 16px}
+h3{font-size:14px;margin:16px 0 8px;display:flex;align-items:center;gap:8px}
+h3 small{font-weight:400;color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+input,select,textarea,button{font:inherit;font-size:13px}
+input[type=text],input[type=number],input[type=date],input[type=password],select,textarea{border:1px solid var(--line);border-radius:7px;padding:5px 8px;background:#fff;color:var(--ink)}
+input[type=number]{width:110px}
+textarea{width:100%;min-height:90px}
+button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:5px 12px;cursor:pointer;color:var(--ink)}
+button:hover{border-color:var(--ac)}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+button.pri:hover{filter:brightness(1.08)}
+button.sm{padding:2px 8px;font-size:12px}
+button.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+button.ghost:hover{color:var(--bad)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.muted{color:var(--muted)}
+.hint{color:var(--muted);font-size:12px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.tabs button{border:none;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 14px;color:var(--muted)}
+.tabs button.on{color:var(--ac);border-bottom-color:var(--ac);font-weight:600}
+.pane{display:none}.pane.on{display:block}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;white-space:nowrap}
+th{background:#fafbfc;font-weight:600;position:sticky;top:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tbl{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.cond{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:7px 8px;border:1px solid var(--line);border-radius:8px;margin:6px 0;background:#fcfcfd}
+.cond .and{font-size:11px;color:var(--muted);width:26px;text-align:center}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--ac2);color:var(--ac);border-radius:999px;padding:1px 9px;font-size:12px;max-width:220px}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip i{cursor:pointer;font-style:normal;opacity:.7}
+.chip.ex{background:#fde8e8;color:var(--bad)}
+.group{border:1px dashed var(--line);border-radius:10px;padding:8px 10px;margin:8px 0}
+.group.must{border-color:#9fb6ee}
+.group.exclude{border-color:#f0b4ad}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px 16px}
+.pair{display:flex;align-items:center;gap:6px;font-size:13px}
+.pair>span:first-child{width:78px;flex:none;white-space:nowrap;color:var(--muted)}
+.pair input[type=number]{width:96px}
+.pair input[type=date]{width:140px}
+.checks{display:flex;flex-wrap:wrap;gap:4px 14px}
+.checks label{display:flex;align-items:center;gap:4px;cursor:pointer}
+.bar{height:6px;background:var(--ac);border-radius:3px;opacity:.55}
+.prog{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:6px 0}
+.prog div{height:100%;background:var(--ac);width:0;transition:width .2s}
+#log{font-size:12px;color:var(--muted);white-space:pre-wrap;max-height:140px;overflow:auto}
+.ana-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px}
+.ana-grid h4{margin:4px 0 6px;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+tr.click{cursor:pointer}tr.click:hover td{background:#f3f6fd}
+#modal{position:fixed;inset:0;background:rgba(20,25,35,.35);display:none;z-index:50;align-items:center;justify-content:center}
+#modal.on{display:flex}
+#modal .box{background:#fff;border-radius:12px;width:min(640px,94vw);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 10px 40px rgba(0,0,0,.2)}
+#modal .hd{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+#modal .bd{padding:10px 16px;overflow:auto;flex:1}
+#modal .ft{padding:10px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.vlist label{display:flex;justify-content:space-between;gap:10px;padding:4px 6px;border-radius:6px;cursor:pointer}
+.vlist label:hover{background:#f3f6fd}
+.vlist label span.v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vlist label span.c{color:var(--muted);font-variant-numeric:tabular-nums}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2330;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+.tag{font-size:11px;padding:0 6px;border-radius:4px;background:#eef0f4;color:var(--muted)}
+</style>
+</head>
+<body>
+<header><h1>受眾打包工具</h1><span id="dsinfo">尚未載入資料</span></header>
+
+<div id="sumbar">
+  <div class="kpi main"><b id="k-mem">–</b><span>符合會員人數</span></div>
+  <div class="kpi"><b id="k-ord">–</b><span>訂單筆數</span></div>
+  <div class="kpi"><b id="k-row">–</b><span>交易列數</span></div>
+  <div class="kpi"><b id="k-amt">–</b><span>銷售金額</span></div>
+  <div id="calc"></div>
+</div>
+
+<main>
+<!-- 1. 資料來源 -->
+<details class="card" id="card-src" open>
+  <summary>① 資料來源 <small id="src-sum"></small></summary>
+  <div class="body">
+    <div class="tabs">
+      <button data-tab="cloud" class="on">雲端硬碟（Apps Script）</button>
+      <button data-tab="local">本機檔案</button>
+      <button data-tab="cols">欄位設定</button>
+    </div>
+    <div class="pane on" id="pane-cloud">
+      <div class="grid">
+        <label class="f">Apps Script 網址（/exec 結尾）<input type="text" id="g-url" placeholder="https://script.google.com/macros/s/.../exec"></label>
+        <label class="f">金鑰（同指令碼屬性 SECRET）<input type="password" id="g-key"></label>
+        <label class="f">資料夾（root、資料夾網址或 ID）<input type="text" id="g-folder" value="root"></label>
+        <label class="f">檔名包含<input type="text" id="g-q" placeholder="例如：受眾明細"></label>
+      </div>
+      <div class="row">
+        <button id="g-test">測試連線</button>
+        <button id="g-list" class="pri">列出檔案</button>
+        <label class="hint"><input type="checkbox" id="g-latest" checked> 同名檔案只取最新一份</label>
+        <label class="hint"><input type="checkbox" id="g-auto"> 開啟工具時自動檢查雲端更新（檔案沒變就直接用瀏覽器裡的資料）</label>
+      </div>
+      <div id="g-files"></div>
+    </div>
+    <div class="pane" id="pane-local">
+      <div class="row">
+        <input type="file" id="f-in" multiple accept=".csv,.txt,.tsv,.xlsx,.xls">
+        <label><input type="radio" name="f-mode" value="replace" checked> 取代現有資料</label>
+        <label><input type="radio" name="f-mode" value="append"> 追加到現有資料</label>
+      </div>
+      <p class="hint">可一次選多個檔案（例如依年度拆檔）。大檔建議用 CSV，Excel 檔需要先整份讀進記憶體，速度較慢。</p>
+    </div>
+    <div class="pane" id="pane-cols"><div id="cols-body" class="empty">載入資料後可在這裡調整欄位類型與用途</div></div>
+    <div class="prog" id="prog" style="display:none"><div></div></div>
+    <div id="log"></div>
+    <div class="row">
+      <button id="db-clear" class="sm">清除瀏覽器中的資料</button>
+      <span class="hint" id="cache-info"></span>
+    </div>
+  </div>
+</details>
+
+<!-- 2. 篩選條件 -->
+<details class="card" id="card-filter" open>
+  <summary>② 篩選條件 <small>交易條件之間為「且」；同一條件內勾選多個值為「或」</small></summary>
+  <div class="body" id="filter-body"><div class="empty">請先載入資料</div></div>
+</details>
+
+<!-- 3. 受眾分析 -->
+<details class="card" id="card-ana" open>
+  <summary>③ 受眾分析 <small>受眾買了哪些類別、商品</small></summary>
+  <div class="body" id="ana-body"><div class="empty">請先載入資料</div></div>
+</details>
+
+<!-- 4. 打包下載 -->
+<details class="card" id="card-out" open>
+  <summary>④ 打包下載</summary>
+  <div class="body" id="out-body"><div class="empty">請先載入資料</div></div>
+</details>
+</main>
+
+<div id="modal"><div class="box"><div class="hd"><b id="m-title"></b><button class="ghost" id="m-x">✕</button></div><div class="bd" id="m-body"></div><div class="ft" id="m-foot"></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script type="text/js-worker" id="worker-src">
+// ===== CSV 解析 Worker：逐段解碼、欄位字典編碼 =====
+self.onmessage = function(e){
+  var d = e.data;
+  try{
+    var r = parse(new Uint8Array(d.buf), d.types, d.skipNames, d.delim, d.enc);
+    var tr = [];
+    r.cols.forEach(function(c){ tr.push(c.t==='cat' ? c.codes.buffer : c.vals.buffer); });
+    self.postMessage({ok:true, header:r.header, n:r.n, skipped:r.skipped, cols:r.cols}, tr);
+  }catch(err){ self.postMessage({ok:false, error:String(err && err.message || err)}); }
+};
+function pnum(v){ if(v==='') return NaN; var x=+v; if(x===x) return x; return +v.replace(/[,\s$NT]/g,''); }
+var lastDV=null, lastDR=0, DRE=/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/;
+function pdate(v){
+  if(v===lastDV) return lastDR;
+  var r=0;
+  if(v.length===8 && /^\d{8}$/.test(v)) r=+v;
+  else { var a=DRE.exec(v); if(a) r=(+a[1])*10000+(+a[2])*100+(+a[3]); }
+  lastDV=v; lastDR=r; return r;
+}
+function parseQuoted(s, dl){
+  var out=[], f='', q=false, i=0, L=s.length, ch;
+  for(;i<L;i++){
+    ch=s.charCodeAt(i);
+    if(q){
+      if(ch===34){ if(s.charCodeAt(i+1)===34){ f+='"'; i++; } else q=false; }
+      else f+=s[i];
+    } else if(ch===34) q=true;
+    else if(s[i]===dl){ out.push(f); f=''; }
+    else f+=s[i];
+  }
+  out.push(f); return out;
+}
+function nq(s){ var c=0,i=-1; while((i=s.indexOf('"',i+1))>=0) c++; return c; }
+function parse(bytes, types, skipNames, dl, enc){
+  var dec=new TextDecoder(enc||'utf-8'), CH=8<<20, carry='', header=null, cols=null, n=0, skipped=0, pending=null, skipIdx=[];
+  var cap=Math.max(4096, Math.ceil(bytes.length/70));
+  function init(h){
+    header=h.map(function(s){ return s.replace(/^\uFEFF/,'').trim(); });
+    cols=header.map(function(nm){
+      var t=types[nm]||'cat';
+      if(t==='cat') return {t:t, codes:new Uint32Array(cap), dict:[], map:new Map()};
+      if(t==='num') return {t:t, vals:new Float64Array(cap)};
+      return {t:'date', vals:new Int32Array(cap)};
+    });
+    skipIdx=skipNames.map(function(s){ return header.indexOf(s); }).filter(function(i){ return i>=0; });
+  }
+  function grow(){
+    cap=Math.ceil(cap*1.6)+4096;
+    cols.forEach(function(c){
+      if(c.t==='cat'){ var a=new Uint32Array(cap); a.set(c.codes); c.codes=a; }
+      else { var b=new c.vals.constructor(cap); b.set(c.vals); c.vals=b; }
+    });
+  }
+  function row(f){
+    if(!header){ init(f); return; }
+    if(f.length===1 && f[0]==='') return;
+    if(skipIdx.length){ var all=true; for(var s=0;s<skipIdx.length;s++){ if(f[skipIdx[s]]){ all=false; break; } } if(all){ skipped++; return; } }
+    if(n>=cap) grow();
+    for(var j=0;j<cols.length;j++){
+      var v=j<f.length?f[j]:'', c=cols[j];
+      if(c.t==='cat'){ var k=c.map.get(v); if(k===undefined){ k=c.dict.length; c.dict.push(v); c.map.set(v,k); } c.codes[n]=k; }
+      else if(c.t==='num') c.vals[n]=pnum(v);
+      else c.vals[n]=pdate(v);
+    }
+    n++;
+  }
+  function text(t){
+    var lines=t.split('\n');
+    for(var i=0;i<lines.length;i++){
+      var ln=lines[i];
+      if(ln.charCodeAt(ln.length-1)===13) ln=ln.slice(0,-1);
+      if(pending!==null){ pending+='\n'+ln; if(nq(pending)%2===0){ row(parseQuoted(pending,dl)); pending=null; } continue; }
+      if(ln.indexOf('"')<0) row(ln.split(dl));
+      else if(nq(ln)%2) pending=ln;
+      else row(parseQuoted(ln,dl));
+    }
+  }
+  var L=bytes.length;
+  for(var off=0; off<L; off+=CH){
+    var last=off+CH>=L;
+    var t=carry+dec.decode(bytes.subarray(off, Math.min(L,off+CH)), {stream:!last});
+    if(!last){ var k=t.lastIndexOf('\n'); carry=t.slice(k+1); t=t.slice(0,k); } else carry='';
+    if(t) text(t);
+  }
+  if(pending!==null) row(parseQuoted(pending,dl));
+  if(!cols) return {header:[], n:0, skipped:0, cols:[]};
+  var outCols=cols.map(function(c){
+    if(c.t==='cat') return {t:'cat', codes:c.codes.slice(0,n), dict:c.dict};
+    return {t:c.t, vals:c.vals.slice(0,n)};
+  });
+  return {header:header, n:n, skipped:skipped, cols:outCols};
+}
+</script>
+
+<script>
+'use strict';
+// ================= 共用 =================
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => (n == null || isNaN(n)) ? '' : Math.round(n).toLocaleString('en-US');
+const pct = (a, b) => b ? (a / b * 100).toFixed(1) + '%' : '';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const d2s = v => v ? `${Math.floor(v / 10000)}-${String(Math.floor(v / 100) % 100).padStart(2, '0')}-${String(v % 100).padStart(2, '0')}` : '';
+const s2d = s => { if (!s) return 0; const a = s.split('-'); return (+a[0]) * 10000 + (+a[1]) * 100 + (+a[2]); };
+function toast(msg, ms = 2200) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms); }
+function log(msg) { const el = $('#log'); el.textContent = (new Date().toLocaleTimeString() + '  ' + msg + '\n' + el.textContent).slice(0, 6000); }
+function prog(p) { const el = $('#prog'); if (p == null) { el.style.display = 'none'; return; } el.style.display = 'block'; el.firstElementChild.style.width = Math.round(p * 100) + '%'; }
+const ROLE_NAMES = { member: '會員編號', order: '訂單編號', date: '訂單日期', amount: '銷售金額', qty: '數量' };
+const TYPE_NAMES = { cat: '類別', num: '數值', date: '日期' };
+function loadScript(src) {
+  return new Promise((res, rej) => { if ([...document.scripts].some(s => s.src === src)) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('無法載入 ' + src)); document.head.appendChild(s); });
+}
+const LIB_XLSX = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+const LIB_ZIP = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+async function needXLSX() { if (!window.XLSX) await loadScript(LIB_XLSX); }
+async function needZip() { if (!window.JSZip) await loadScript(LIB_ZIP); }
+
+// ================= 狀態 =================
+let DB = null;      // {n, cols, byName, roles, files, perm, dmin, dmax}
+let RES = null;     // 最近一次篩選結果
+const defState = () => ({
+  conds: [], agg: {}, allOf: { col: '', op: 'in', vals: [] }, groups: [],
+  out: { level: 'member', mcols: ['amt', 'ord', 'last'], attrs: [], ocols: [], rcols: [], attrMode: 'latest', split: '', fmt: 'csv', name: '', idText: false },
+  ana: { dims: null, scope: 'match', top: 30, auto: true }
+});
+let S = (() => { try { return Object.assign(defState(), JSON.parse(localStorage.getItem('ap_state') || '{}')); } catch (e) { return defState(); } })();
+const saveState = () => { try { localStorage.setItem('ap_state', JSON.stringify(S, (k, v) => k.startsWith('_') ? undefined : v)); } catch (e) { } };
+const CFG_KEY = 'ap_cloud';
+const cfg = (() => { try { return JSON.parse(localStorage.getItem(CFG_KEY) || '{}'); } catch (e) { return {}; } })();
+
+// ================= IndexedDB =================
+function idb() {
+  return new Promise((res, rej) => { const r = indexedDB.open('audience_packer', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+}
+async function idbPut(k, v) { const d = await idb(); return new Promise((res, rej) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+async function idbGet(k) { const d = await idb(); return new Promise((res, rej) => { const t = d.transaction('kv'); const q = t.objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function idbDel(k) { const d = await idb(); return new Promise((res) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').delete(k); t.oncomplete = res; }); }
+
+const ARR = { U16: Uint16Array, U32: Uint32Array, F64: Float64Array, I32: Int32Array };
+const arrTag = a => a instanceof Uint16Array ? 'U16' : a instanceof Uint32Array ? 'U32' : a instanceof Float64Array ? 'F64' : 'I32';
+const CHUNK = 8 * 1048576;
+/** 分塊存入：每欄拆成 8 MB 的區塊，避免單筆過大造成瀏覽器寫入卡住 */
+async function cacheSave() {
+  if (!DB) return;
+  const t0 = performance.now();
+  $('#cache-info').textContent = '存入瀏覽器中…';
+  try {
+    const d = await idb();
+    await new Promise((res, rej) => {
+      const tx = d.transaction('kv', 'readwrite'), st = tx.objectStore('kv');
+      st.clear();
+      const meta = { ver: 2, n: DB.n, roles: DB.roles, files: DB.files, savedAt: Date.now(), cols: [] };
+      DB.cols.forEach((c, j) => {
+        const a = c.type === 'cat' ? c.codes : c.vals, u8 = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+        let k = 0; for (let o = 0; o < u8.length; o += CHUNK, k++) st.put(u8.slice(o, o + CHUNK).buffer, `c_${j}_${k}`);
+        if (c.type === 'cat') st.put(c.dict.join('\u0001'), `d_${j}`);
+        meta.cols.push({ name: c.name, type: c.type, arr: arrTag(a), bytes: u8.length, chunks: k, dlen: c.type === 'cat' ? c.dict.length : 0 });
+      });
+      st.put(meta, 'meta');
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('寫入中止'));
+    });
+    $('#cache-info').textContent = `已存入瀏覽器（${((performance.now() - t0) / 1000).toFixed(1)} 秒），下次開啟可直接使用`;
+  } catch (e) { $('#cache-info').textContent = '存入瀏覽器失敗（可能空間不足）：' + (e && e.message || e); }
+}
+async function cacheLoad() {
+  const d = await idb();
+  const meta = await new Promise((res, rej) => { const q = d.transaction('kv').objectStore('kv').get('meta'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  if (!meta || meta.ver !== 2 || !meta.n) return false;
+  const cols = await new Promise((res, rej) => {
+    const tx = d.transaction('kv'), st = tx.objectStore('kv');
+    const out = meta.cols.map((m, j) => {
+      const c = { name: m.name, type: m.type }; const u8 = new Uint8Array(m.bytes);
+      for (let k = 0; k < m.chunks; k++) { const q = st.get(`c_${j}_${k}`); q.onsuccess = () => u8.set(new Uint8Array(q.result), k * CHUNK); }
+      const arr = new ARR[m.arr](u8.buffer);
+      if (m.type === 'cat') { c.codes = arr; const q = st.get(`d_${j}`); q.onsuccess = () => { c.dict = m.dlen ? q.result.split('\u0001') : []; }; } else c.vals = arr;
+      return c;
+    });
+    tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error);
+  });
+  setDB({ n: meta.n, roles: meta.roles, files: meta.files, cols });
+  $('#cache-info').textContent = '使用瀏覽器中的資料（存於 ' + new Date(meta.savedAt).toLocaleString() + '）';
+  return true;
+}
+
+// ================= 讀檔與解析 =================
+function sniff(bytes) {
+  const head = bytes.subarray(0, Math.min(bytes.length, 1 << 20));
+  let enc = 'utf-8', txt = new TextDecoder('utf-8').decode(head);
+  const bad = (txt.match(/\uFFFD/g) || []).length;
+  if (bad > 20) { try { const t2 = new TextDecoder('big5').decode(head); if ((t2.match(/\uFFFD/g) || []).length < bad) { enc = 'big5'; txt = t2; } } catch (e) { } }
+  txt = txt.replace(/^\uFEFF/, '');
+  const lines = txt.split(/\r?\n/);
+  if (bytes.length > head.length) lines.pop();
+  const h0 = lines[0] || '';
+  const cnt = ch => h0.split(ch).length - 1;
+  const delim = cnt('\t') > cnt(',') ? '\t' : (cnt(';') > cnt(',') ? ';' : ',');
+  const split = l => l.indexOf('"') < 0 ? l.split(delim) : parseLine(l, delim);
+  const header = split(h0).map(s => s.trim());
+  const sample = lines.slice(1, 3000).filter(l => l).map(split);
+  return { enc, delim, header, sample };
+}
+function parseLine(s, dl) { const out = []; let f = '', q = false; for (let i = 0; i < s.length; i++) { const ch = s[i]; if (q) { if (ch === '"') { if (s[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; } else if (ch === '"') q = true; else if (ch === dl) { out.push(f); f = ''; } else f += ch; } out.push(f); return out; }
+function guessRoles(header) {
+  const find = (...res) => { for (const re of res) { const h = header.find(x => re.test(x)); if (h) return h; } return ''; };
+  return {
+    member: find(/會員編號/, /會員.?ID/i, /member/i, /會員/),
+    order: find(/母訂單/, /訂單編號/, /訂單號碼/, /order.?(id|no)/i, /訂單/),
+    date: find(/訂單日期/, /交易日期/, /購買日期/, /日期/, /date/i),
+    amount: find(/銷售金額/, /訂單金額/, /金額/, /amount|sales|revenue/i),
+    qty: find(/數量/, /qty|quantity/i)
+  };
+}
+const ID_RE = /編號|號碼|代碼|ID$|^id|條碼|ISBN|EAN|SKU|貨號|料號|代號/i;
+function guessTypes(header, sample, roles) {
+  const types = {};
+  header.forEach((h, j) => {
+    if (h === roles.date) { types[h] = 'date'; return; }
+    if (h === roles.amount || h === roles.qty) { types[h] = 'num'; return; }
+    if ([roles.member, roles.order].includes(h) || ID_RE.test(h)) { types[h] = 'cat'; return; }
+    let ne = 0, num = 0, dt = 0;
+    for (const r of sample) { const v = (r[j] || '').trim(); if (!v) continue; ne++; if (/^\d{4}[-\/.]\d{1,2}[-\/.]\d{1,2}/.test(v)) dt++; else if (/^-?[\d,]+(\.\d+)?$/.test(v)) num++; }
+    if (ne && dt / ne >= 0.9) types[h] = 'date';
+    else if (ne && num / ne >= 0.95) types[h] = 'num';
+    else types[h] = 'cat';
+  });
+  return types;
+}
+function workerURL() { if (!workerURL.u) workerURL.u = URL.createObjectURL(new Blob([$('#worker-src').textContent], { type: 'text/javascript' })); return workerURL.u; }
+function parseInWorker(buf, opts) {
+  return new Promise((res, rej) => {
+    const w = new Worker(workerURL());
+    w.onmessage = e => { w.terminate(); e.data.ok ? res(e.data) : rej(new Error(e.data.error)); };
+    w.onerror = e => { w.terminate(); rej(new Error(e.message || 'Worker 錯誤')); };
+    w.postMessage(Object.assign({ buf }, opts), [buf]);
+  });
+}
+async function toBytes(name, bytes) {
+  if (/\.xlsx?$/i.test(name)) {
+    await needXLSX();
+    const wb = XLSX.read(bytes, { type: 'array', cellDates: false, raw: false });
+    const csv = XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]], { blankrows: false, rawNumbers: true });
+    return new TextEncoder().encode(csv);
+  }
+  return bytes;
+}
+/** items: [{name, bytes:Uint8Array, meta}] */
+async function ingest(items, mode) {
+  const t0 = performance.now();
+  items = items.filter(x => x.bytes && x.bytes.length);
+  if (!items.length) throw new Error('沒有可讀取的內容');
+  for (const it of items) it.bytes = await toBytes(it.name, it.bytes);
+  const sn = sniff(items[0].bytes);
+  let roles = guessRoles(sn.header);
+  let types = guessTypes(sn.header, sn.sample, roles);
+  if (mode === 'append' && DB) { roles = DB.roles; DB.cols.forEach(c => types[c.name] = c.type); }
+  log(`欄位：${sn.header.join('、')}｜分隔符號：${sn.delim === '\t' ? 'Tab' : sn.delim}｜編碼：${sn.enc}`);
+  const skipNames = [roles.order, roles.member, roles.date].filter(Boolean);
+  const conc = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2)));
+  const parts = new Array(items.length); let done = 0, idx = 0;
+  async function next() {
+    while (idx < items.length) {
+      const k = idx++, it = items[k];
+      const sn2 = k === 0 ? sn : sniff(it.bytes);
+      const buf = it.bytes.byteOffset === 0 && it.bytes.byteLength === it.bytes.buffer.byteLength ? it.bytes.buffer : it.bytes.slice().buffer;
+      it.bytes = null;
+      parts[k] = await parseInWorker(buf, { types, skipNames, delim: sn2.delim, enc: sn2.enc });
+      done++; prog(done / items.length);
+      log(`${it.name}：${fmt(parts[k].n)} 列${parts[k].skipped ? `（略過 ${parts[k].skipped} 列空白／合計列）` : ''}`);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(conc, items.length) }, next));
+  if (mode === 'append' && DB) parts.unshift({ header: DB.cols.map(c => c.name), n: DB.n, cols: DB.cols.map(c => ({ t: c.type, codes: c.codes, dict: c.dict, vals: c.vals })) });
+  const merged = mergeParts(parts, types);
+  const files = (mode === 'append' && DB ? DB.files : []).concat(items.map(x => x.meta));
+  setDB({ n: merged.n, cols: merged.cols, roles, files });
+  prog(null);
+  log(`完成：共 ${fmt(DB.n)} 列，耗時 ${((performance.now() - t0) / 1000).toFixed(1)} 秒`);
+  afterLoad();
+  cacheSave();
+}
+function mergeParts(parts, types) {
+  const names = []; parts.forEach(p => p.header.forEach(h => { if (!names.includes(h)) names.push(h); }));
+  const N = parts.reduce((s, p) => s + p.n, 0);
+  const cols = names.map(name => {
+    const t = types[name] || 'cat';
+    if (t === 'cat') {
+      const gmap = new Map(), gdict = [];
+      const add = s => { let k = gmap.get(s); if (k === undefined) { k = gdict.length; gdict.push(s); gmap.set(s, k); } return k; };
+      const remaps = parts.map(p => { const j = p.header.indexOf(name); if (j < 0) return null; const c = p.cols[j]; if (c.t !== 'cat') { return { conv: c }; } const r = new Uint32Array(c.dict.length); c.dict.forEach((s, i) => r[i] = add(s)); return { r, codes: c.codes }; });
+      // 型別不一致時轉成字串
+      remaps.forEach((m, pi) => { if (m && m.conv) { const c = m.conv, n = parts[pi].n, codes = new Uint32Array(n); for (let i = 0; i < n; i++) codes[i] = add(c.t === 'date' ? d2s(c.vals[i]) : (isNaN(c.vals[i]) ? '' : String(c.vals[i]))); remaps[pi] = { r: null, codes }; } });
+      let emptyK = -1;
+      if (remaps.some(m => !m)) emptyK = add('');
+      const out = gdict.length < 65536 ? new Uint16Array(N) : new Uint32Array(N);
+      let off = 0;
+      parts.forEach((p, pi) => { const m = remaps[pi]; if (!m) out.fill(emptyK, off, off + p.n); else if (!m.r) out.set(m.codes, off); else { const r = m.r, cd = m.codes; for (let i = 0; i < p.n; i++) out[off + i] = r[cd[i]]; } off += p.n; });
+      return { name, type: 'cat', codes: out, dict: gdict };
+    }
+    const out = t === 'num' ? new Float64Array(N) : new Int32Array(N);
+    let off = 0;
+    parts.forEach(p => { const j = p.header.indexOf(name); if (j < 0) { if (t === 'num') out.fill(NaN, off, off + p.n); } else { const c = p.cols[j]; if (c.t === t) out.set(c.vals, off); else if (c.t === 'cat') { for (let i = 0; i < p.n; i++) { const s = c.dict[c.codes[i]]; out[off + i] = t === 'num' ? (s === '' ? NaN : +String(s).replace(/[,\s$NT]/g, '')) : s2dLoose(s); } } else { for (let i = 0; i < p.n; i++) out[off + i] = t === 'num' ? c.vals[i] : 0; } } off += p.n; });
+    return { name, type: t, vals: out };
+  });
+  return { n: N, cols };
+}
+function s2dLoose(s) { if (!s) return 0; if (/^\d{8}$/.test(s)) return +s; const a = /^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/.exec(s); return a ? (+a[1]) * 10000 + (+a[2]) * 100 + (+a[3]) : 0; }
+
+function setDB(d) {
+  DB = d;
+  DB.byName = new Map(DB.cols.map(c => [c.name, c]));
+  for (const k of Object.keys(ROLE_NAMES)) if (DB.roles[k] && !DB.byName.has(DB.roles[k])) DB.roles[k] = '';
+  buildPerm();
+  dateRange();
+}
+function roleCol(r) { return DB && DB.roles[r] ? DB.byName.get(DB.roles[r]) : null; }
+function dateRange() {
+  const dc = roleCol('date'); DB.dmin = 0; DB.dmax = 0;
+  if (!dc || dc.type !== 'date') return;
+  let mn = 99999999, mx = 0; const v = dc.vals;
+  for (let i = 0; i < v.length; i++) { const x = v[i]; if (x) { if (x < mn) mn = x; if (x > mx) mx = x; } }
+  DB.dmin = mx ? mn : 0; DB.dmax = mx;
+}
+/** 依「會員 → 訂單」排序的列索引，讓去重計算都是 O(N)，不需大型 Set */
+function countingSort(keys, K, src) {
+  const N = keys.length, cnt = new Uint32Array(K + 1);
+  for (let i = 0; i < N; i++) cnt[keys[i] + 1]++;
+  for (let k = 1; k <= K; k++) cnt[k] += cnt[k - 1];
+  const out = new Uint32Array(N);
+  if (src) for (let t = 0; t < N; t++) { const i = src[t]; out[cnt[keys[i]]++] = i; }
+  else for (let i = 0; i < N; i++) out[cnt[keys[i]]++] = i;
+  return out;
+}
+function buildPerm() {
+  const t0 = performance.now();
+  const mc = roleCol('member'), oc = roleCol('order');
+  let p = null;
+  if (oc && oc.type === 'cat') p = countingSort(oc.codes, oc.dict.length, null);
+  if (mc && mc.type === 'cat') p = countingSort(mc.codes, mc.dict.length, p);
+  DB.perm = p;
+  DB.emptyM = mc && mc.type === 'cat' ? colIndex(mc).get('') ?? -1 : -1;
+  DB.emptyO = oc && oc.type === 'cat' ? colIndex(oc).get('') ?? -1 : -1;
+  DB.permMs = performance.now() - t0;
+}
+function colIndex(col) { if (!col._idx) col._idx = new Map(col.dict.map((s, i) => [s, i])); return col._idx; }
+
+// ================= 篩選計算 =================
+function getList(path) { if (path === 'main') return S.conds; if (path === 'allof') return [S.allOf]; return S.groups[+path.slice(1)].conds; }
+function catLut(c, col) {
+  const isSet = c.op === 'in' || c.op === 'notin';
+  const key = c.op + '|' + (isSet ? c.vals.join('\u0001') : (c.text || '')) + '|' + col.dict.length + '|' + col.name;
+  if (c._lk === key) return c._lut;
+  let lut = null;
+  if (isSet) {
+    if (c.vals.length) { lut = new Uint8Array(col.dict.length); const idx = colIndex(col); for (const v of c.vals) { const k = idx.get(v); if (k !== undefined) lut[k] = 1; } }
+  } else {
+    const kws = String(c.text || '').split(/[,，\n]/).map(s => s.trim().toLowerCase()).filter(Boolean);
+    if (kws.length) { lut = new Uint8Array(col.dict.length); col.dict.forEach((s, k) => { const t = String(s).toLowerCase(); lut[k] = kws.some(w => t.includes(w)) ? 1 : 0; }); }
+  }
+  if (lut && (c.op === 'notin' || c.op === 'nothas')) for (let k = 0; k < lut.length; k++) lut[k] ^= 1;
+  Object.defineProperty(c, '_lk', { value: key, writable: true, configurable: true, enumerable: false });
+  Object.defineProperty(c, '_lut', { value: lut, writable: true, configurable: true, enumerable: false });
+  return lut;
+}
+function condActive(c) {
+  const col = DB && DB.byName.get(c.col); if (!col) return false;
+  if (col.type === 'cat') return !!catLut(c, col);
+  if (col.type === 'num') return (c.min !== '' && c.min != null) || (c.max !== '' && c.max != null);
+  return !!(c.from || c.to);
+}
+function applyCond(mask, c) {
+  const col = DB.byName.get(c.col); if (!col || !condActive(c)) return;
+  const N = DB.n;
+  if (col.type === 'cat') { const lut = catLut(c, col), cd = col.codes; for (let i = 0; i < N; i++) if (!lut[cd[i]]) mask[i] = 0; }
+  else if (col.type === 'num') {
+    const lo = c.min === '' || c.min == null ? -Infinity : +c.min, hi = c.max === '' || c.max == null ? Infinity : +c.max, v = col.vals;
+    for (let i = 0; i < N; i++) { const x = v[i]; if (!(x >= lo && x <= hi)) mask[i] = 0; }
+  } else {
+    const lo = c.from ? s2d(c.from) : 1, hi = c.to ? s2d(c.to) : 99999999, v = col.vals;
+    for (let i = 0; i < N; i++) { const x = v[i]; if (!(x >= lo && x <= hi)) mask[i] = 0; }
+  }
+}
+function computeMask(list, skip = -1, filter = null) {
+  const m = new Uint8Array(DB.n).fill(1);
+  list.forEach((c, k) => { if (k !== skip && (!filter || filter(c))) applyCond(m, c); });
+  return m;
+}
+const AGG_KEYS = ['amtMin', 'amtMax', 'ordMin', 'ordMax', 'dayMin', 'dayMax', 'firstFrom', 'firstTo', 'lastFrom', 'lastTo'];
+const has = v => v !== '' && v != null;
+function memberCondsActive() {
+  if (!roleCol('member')) return false;
+  return AGG_KEYS.some(k => has(S.agg[k])) || (S.allOf.col && S.allOf.vals.length > 0) || S.groups.some(g => g.conds.some(condActive));
+}
+
+function run() {
+  if (!DB) return;
+  const t0 = performance.now();
+  const N = DB.n, perm = DB.perm;
+  const mc = roleCol('member'), oc = roleCol('order'), dc = roleCol('date'), ac = roleCol('amount');
+  const mcodes = mc && mc.type === 'cat' ? mc.codes : null, ocodes = oc && oc.type === 'cat' ? oc.codes : null;
+  const dv = dc && dc.type === 'date' ? dc.vals : null, av = ac && ac.type === 'num' ? ac.vals : null;
+  const mask = computeMask(S.conds);
+  let pass = null, final = mask;
+  if (mcodes && memberCondsActive()) {
+    const M = mc.dict.length, A = S.agg;
+    pass = new Uint8Array(M);
+    const need = { amt: has(A.amtMin) || has(A.amtMax), ord: has(A.ordMin) || has(A.ordMax), day: has(A.dayMin) || has(A.dayMax), first: has(A.firstFrom) || has(A.firstTo), last: has(A.lastFrom) || has(A.lastTo) };
+    const lo = (k, d) => has(A[k]) ? +A[k] : d;
+    const amtLo = lo('amtMin', -Infinity), amtHi = lo('amtMax', Infinity), ordLo = lo('ordMin', 0), ordHi = lo('ordMax', Infinity), dayLo = lo('dayMin', 0), dayHi = lo('dayMax', Infinity);
+    const fLo = A.firstFrom ? s2d(A.firstFrom) : 0, fHi = A.firstTo ? s2d(A.firstTo) : 99999999, lLo = A.lastFrom ? s2d(A.lastFrom) : 0, lHi = A.lastTo ? s2d(A.lastTo) : 99999999;
+    // 同時購買
+    let aoCodes = null, aoBit = null, aoFull = 0;
+    const aoCol = S.allOf.col && DB.byName.get(S.allOf.col);
+    if (aoCol && aoCol.type === 'cat' && S.allOf.vals.length) {
+      aoCodes = aoCol.codes; aoBit = new Int8Array(aoCol.dict.length).fill(-1); const idx = colIndex(aoCol); let b = 0;
+      for (const v of S.allOf.vals.slice(0, 30)) { const k = idx.get(v); if (k !== undefined) aoBit[k] = b; b++; }
+      aoFull = b >= 31 ? 0x7fffffff : (1 << b) - 1;
+      if (S.allOf.vals.slice(0, 30).some(v => idx.get(v) === undefined)) aoFull = -1; // 有值不存在 → 不可能全部買到
+    }
+    // 逐會員區塊計算
+    let curM = -1, amt = 0, ords = 0, lastO = -1, fd = 99999999, ld = 0, bits = 0; const days = new Set();
+    const flush = () => {
+      if (curM < 0 || curM === DB.emptyM) return;
+      let ok = true;
+      if (need.amt && !(amt >= amtLo && amt <= amtHi)) ok = false;
+      if (ok && need.ord && !(ords >= ordLo && ords <= ordHi)) ok = false;
+      if (ok && need.day && !(days.size >= dayLo && days.size <= dayHi)) ok = false;
+      if (ok && need.first && !(fd >= fLo && fd <= fHi)) ok = false;
+      if (ok && need.last && !(ld >= lLo && ld <= lHi)) ok = false;
+      if (ok && aoBit && (aoFull < 0 || (bits & aoFull) !== aoFull)) ok = false;
+      pass[curM] = ok ? 1 : 0;
+    };
+    const order = perm || null;
+    for (let t = 0; t < N; t++) {
+      const i = order ? order[t] : t;
+      if (!mask[i]) continue;
+      const m = mcodes[i];
+      if (m !== curM) { flush(); curM = m; amt = 0; ords = 0; lastO = -1; fd = 99999999; ld = 0; bits = 0; days.clear(); }
+      if (av) { const x = av[i]; if (x === x) amt += x; }
+      if (ocodes) { const o = ocodes[i]; if (o !== lastO) { ords++; lastO = o; } } else ords++;
+      if (dv) { const d = dv[i]; if (d) { if (d < fd) fd = d; if (d > ld) ld = d; if (need.day) days.add(d); } }
+      if (aoBit) { const b = aoBit[aoCodes[i]]; if (b >= 0) bits |= (1 << b); }
+    }
+    flush();
+    if (!perm) { /* 沒有排序索引時（理論上不會發生）：會員可能被切成多段，改用保守結果 */ }
+    // 附加條件組
+    for (const g of S.groups) {
+      if (!g.conds.some(condActive)) continue;
+      const gm = computeMask(g.conds), flag = new Uint8Array(M);
+      for (let i = 0; i < N; i++) if (gm[i]) flag[mcodes[i]] = 1;
+      if (g.type === 'must') { for (let m = 0; m < M; m++) if (!flag[m]) pass[m] = 0; }
+      else { for (let m = 0; m < M; m++) if (flag[m]) pass[m] = 0; }
+    }
+    if (DB.emptyM >= 0) pass[DB.emptyM] = 0;
+    final = new Uint8Array(N);
+    for (let i = 0; i < N; i++) if (mask[i] && pass[mcodes[i]]) final[i] = 1;
+  }
+  // 總計
+  let rows = 0, amt = 0, mem = 0, ord = 0, lastM = -1, lastO = -1;
+  const aud = mcodes ? new Uint8Array(mc.dict.length) : null;
+  for (let t = 0; t < N; t++) {
+    const i = perm ? perm[t] : t;
+    if (!final[i]) continue;
+    rows++;
+    if (av) { const x = av[i]; if (x === x) amt += x; }
+    if (mcodes) { const m = mcodes[i]; if (m !== lastM) { lastM = m; if (m !== DB.emptyM) { mem++; aud[m] = 1; } } }
+    if (ocodes) { const o = ocodes[i]; if (o !== lastO) { lastO = o; if (o !== DB.emptyO) ord++; } }
+  }
+  if (!ocodes) ord = rows;
+  RES = { final, aud, rows, amt, mem: mcodes ? mem : null, ord, ms: performance.now() - t0 };
+  $('#k-mem').textContent = mcodes ? fmt(mem) : '—';
+  $('#k-ord').textContent = fmt(ord);
+  $('#k-row').textContent = fmt(rows);
+  $('#k-amt').textContent = av ? fmt(amt) : '—';
+  $('#calc').textContent = `全部資料 ${fmt(N)} 列｜計算 ${Math.round(RES.ms)} ms`;
+  if (S.ana.auto) scheduleAnalyze();
+  renderPreview();
+}
+let runT = 0;
+function scheduleRun(ms = 180) { clearTimeout(runT); $('#calc').textContent = '計算中…'; runT = setTimeout(() => { run(); saveState(); }, ms); }
+
+// ================= 受眾分析 =================
+let anaT = 0;
+function scheduleAnalyze() { clearTimeout(anaT); anaT = setTimeout(analyze, 60); }
+function analysisMask() {
+  if (S.ana.scope === 'match' || !RES.aud) return RES.final;
+  // 受眾在期間內的所有消費：只套用日期類條件，再限定為受眾會員
+  const dm = computeMask(S.conds, -1, c => { const col = DB.byName.get(c.col); return col && col.type === 'date'; });
+  const mcodes = roleCol('member').codes, aud = RES.aud, N = DB.n;
+  for (let i = 0; i < N; i++) if (dm[i] && !aud[mcodes[i]]) dm[i] = 0;
+  return dm;
+}
+function breakdown(col, mask) {
+  const V = col.dict.length, codes = col.codes, N = DB.n, perm = DB.perm;
+  const mc = roleCol('member'), oc = roleCol('order'), ac = roleCol('amount'), qc = roleCol('qty');
+  const mcodes = mc && mc.type === 'cat' ? mc.codes : null, ocodes = oc && oc.type === 'cat' ? oc.codes : null;
+  const av = ac && ac.type === 'num' ? ac.vals : null, qv = qc && qc.type === 'num' ? qc.vals : null;
+  const rows = new Uint32Array(V), amt = new Float64Array(V), qty = new Float64Array(V), mem = new Uint32Array(V), ord = new Uint32Array(V);
+  const lastM = new Int32Array(V).fill(-1), lastO = new Int32Array(V).fill(-1);
+  let totM = 0, curM = -1;
+  for (let t = 0; t < N; t++) {
+    const i = perm ? perm[t] : t;
+    if (!mask[i]) continue;
+    const v = codes[i];
+    rows[v]++;
+    if (av) { const x = av[i]; if (x === x) amt[v] += x; }
+    if (qv) { const x = qv[i]; if (x === x) qty[v] += x; }
+    if (mcodes) { const m = mcodes[i]; if (m !== DB.emptyM) { if (lastM[v] !== m) { lastM[v] = m; mem[v]++; } if (m !== curM) { curM = m; totM++; } } }
+    if (ocodes) { const o = ocodes[i]; if (lastO[v] !== o) { lastO[v] = o; ord[v]++; } }
+  }
+  const list = []; let totA = 0;
+  for (let v = 0; v < V; v++) if (rows[v]) { list.push(v); totA += amt[v]; }
+  return { list, rows, amt, qty, mem, ord: ocodes ? ord : rows, totM, totA, hasM: !!mcodes, hasQ: !!qv, hasA: !!av };
+}
+function analyze() {
+  if (!DB || !RES) return;
+  const box = $('#ana-tables'); if (!box) return;
+  const dims = (S.ana.dims || []).map(n => DB.byName.get(n)).filter(c => c && c.type === 'cat');
+  if (!dims.length) { box.innerHTML = '<div class="empty">勾選上方要分析的維度</div>'; return; }
+  const t0 = performance.now();
+  const mask = analysisMask();
+  const sortKey = S.ana.sort || 'mem';
+  box.innerHTML = dims.map(col => {
+    const r = breakdown(col, mask);
+    const key = sortKey === 'amt' && r.hasA ? r.amt : (sortKey === 'mem' && r.hasM ? r.mem : r.ord);
+    r.list.sort((a, b) => key[b] - key[a]);
+    ANA_CACHE[col.name] = r;
+    const top = +S.ana.top || 30, shown = r.list.slice(0, top);
+    const mx = shown.length ? key[shown[0]] : 1;
+    return `<div><h4><span>${esc(col.name)} <span class="tag">${fmt(r.list.length)} 個值</span></span><span><button class="sm" data-ana-dl="${esc(col.name)}" data-f="csv">CSV</button> <button class="sm" data-ana-dl="${esc(col.name)}" data-f="xlsx">Excel</button></span></h4>
+    <div class="tbl"><table><thead><tr><th>${esc(col.name)}</th>${r.hasM ? '<th class="n">人數</th><th class="n">人數占比</th>' : ''}<th class="n">訂單數</th>${r.hasA ? '<th class="n">金額</th><th class="n">金額占比</th>' : ''}${r.hasQ ? '<th class="n">數量</th>' : ''}<th style="width:70px"></th></tr></thead><tbody>
+    ${shown.map(v => `<tr class="click" data-add-col="${esc(col.name)}" data-add-val="${esc(col.dict[v])}" title="點一下加入篩選條件"><td>${esc(col.dict[v] || '（空白）')}</td>${r.hasM ? `<td class="n">${fmt(r.mem[v])}</td><td class="n">${pct(r.mem[v], r.totM)}</td>` : ''}<td class="n">${fmt(r.ord[v])}</td>${r.hasA ? `<td class="n">${fmt(r.amt[v])}</td><td class="n">${pct(r.amt[v], r.totA)}</td>` : ''}${r.hasQ ? `<td class="n">${fmt(r.qty[v])}</td>` : ''}<td><div class="bar" style="width:${Math.max(2, key[v] / mx * 60)}px"></div></td></tr>`).join('')}
+    </tbody></table></div>${r.list.length > top ? `<div class="hint">只顯示前 ${top} 名，下載可取得全部 ${fmt(r.list.length)} 個值</div>` : ''}</div>`;
+  }).join('');
+  $('#ana-ms').textContent = `分析 ${Math.round(performance.now() - t0)} ms`;
+}
+const ANA_CACHE = {};
+
+// ================= 打包輸出 =================
+const MCOLS = [['amt', '消費金額'], ['ord', '訂單數'], ['day', '購買天數'], ['rows', '交易列數'], ['qty', '購買數量'], ['first', '首次購買日'], ['last', '最近購買日']];
+function attrValue(col, i) { if (col.type === 'cat') return col.dict[col.codes[i]]; if (col.type === 'date') return d2s(col.vals[i]); const x = col.vals[i]; return x === x ? x : ''; }
+/** 產生打包內容：回傳 {header, packs: Map(packName → rows[])} */
+function buildOutput(limit = Infinity) {
+  const o = S.out, N = DB.n, mask = RES.final, perm = DB.perm;
+  const mc = roleCol('member'), oc = roleCol('order'), dc = roleCol('date'), ac = roleCol('amount'), qc = roleCol('qty');
+  const mcodes = mc && mc.type === 'cat' ? mc.codes : null, ocodes = oc && oc.type === 'cat' ? oc.codes : null;
+  const dv = dc && dc.type === 'date' ? dc.vals : null, av = ac && ac.type === 'num' ? ac.vals : null, qv = qc && qc.type === 'num' ? qc.vals : null;
+  const splitCol = o.split ? DB.byName.get(o.split) : null;
+  const packs = new Map(); const pushTo = (key, row) => { let a = packs.get(key); if (!a) packs.set(key, a = []); if (a.length < limit) a.push(row); };
+  let level = o.level;
+  if (level === 'member' && !mcodes) level = 'order';
+  if (level === 'order' && !ocodes) level = 'row';
+  const idCell = s => o.idText && o.fmt === 'csv' ? '="' + s + '"' : s;
+  let header;
+  if (level === 'row') {
+    const cols = (o.rcols.length ? o.rcols : DB.cols.map(c => c.name)).map(n => DB.byName.get(n)).filter(Boolean);
+    header = cols.map(c => c.name);
+    const idSet = new Set([DB.roles.member, DB.roles.order]);
+    for (let i = 0; i < N; i++) {
+      if (!mask[i]) continue;
+      const row = cols.map(c => { const v = attrValue(c, i); return idSet.has(c.name) ? idCell(v) : v; });
+      pushTo(splitCol ? attrValue(splitCol, i) : '', row);
+      if (!splitCol && packs.get('').length >= limit) break;
+    }
+    return { header, packs, level };
+  }
+  const isMember = level === 'member';
+  const keyCodes = isMember ? mcodes : ocodes;
+  const emptyK = isMember ? DB.emptyM : DB.emptyO;
+  const attrs = (isMember ? o.attrs : o.ocols).map(n => DB.byName.get(n)).filter(c => c && c.name !== (isMember ? DB.roles.member : DB.roles.order));
+  const want = isMember ? new Set(o.mcols) : null;
+  header = isMember ? [DB.roles.member] : [DB.roles.order];
+  if (!isMember) { if (mcodes) header.push(DB.roles.member); if (dv) header.push(DB.roles.date); if (av) header.push('訂單金額'); header.push('品項列數'); if (qv) header.push('購買數量'); }
+  else MCOLS.forEach(([k, l]) => { if (want.has(k) && !((k === 'amt' && !av) || (k === 'qty' && !qv) || ((k === 'first' || k === 'last' || k === 'day') && !dv))) header.push(l); });
+  attrs.forEach(c => header.push(c.name));
+  const merged = o.attrMode === 'merge';
+  // 走訪排序後的列（同一會員／訂單的列相鄰）
+  let cur = -1, amt = 0, rows = 0, qty = 0, ords = 0, lastO = -1, fd = 99999999, ld = 0, latestI = -1, latestD = -1, mDate = 0;
+  const days = new Set(), sp = new Set(); let attrSets = attrs.map(() => new Set()); let attrSums = attrs.map(() => 0);
+  let count = 0;
+  const flush = () => {
+    if (cur < 0 || cur === emptyK) return;
+    const row = [idCell(isMember ? mc.dict[cur] : oc.dict[cur])];
+    if (!isMember) { if (mcodes) row.push(idCell(mc.dict[mcodes[latestI]])); if (dv) row.push(d2s(mDate)); if (av) row.push(Math.round(amt * 100) / 100); row.push(rows); if (qv) row.push(qty); }
+    else MCOLS.forEach(([k]) => {
+      if (!want.has(k)) return;
+      if (k === 'amt' && av) row.push(Math.round(amt * 100) / 100); else if (k === 'ord') row.push(ords); else if (k === 'day' && dv) row.push(days.size);
+      else if (k === 'rows') row.push(rows); else if (k === 'qty' && qv) row.push(qty); else if (k === 'first' && dv) row.push(d2s(fd === 99999999 ? 0 : fd)); else if (k === 'last' && dv) row.push(d2s(ld));
+    });
+    attrs.forEach((c, j) => { if (c.type === 'num') row.push(attrSums[j]); else if (merged) row.push([...attrSets[j]].filter(Boolean).join(' / ')); else row.push(attrValue(c, latestI)); });
+    if (splitCol) sp.forEach(v => pushTo(v, row)); else pushTo('', row);
+    count++;
+  };
+  const wantDay = isMember && want.has('day');
+  for (let t = 0; t < N; t++) {
+    const i = perm ? perm[t] : t;
+    if (!mask[i]) continue;
+    const k = keyCodes[i];
+    if (k !== cur) {
+      flush(); if (!splitCol && count >= limit) break;
+      cur = k; amt = 0; rows = 0; qty = 0; ords = 0; lastO = -1; fd = 99999999; ld = 0; latestI = i; latestD = -1; mDate = 0; days.clear(); sp.clear();
+      if (merged) attrSets.forEach(s => s.clear()); attrSums = attrs.map(() => 0);
+    }
+    rows++;
+    if (av) { const x = av[i]; if (x === x) amt += x; }
+    if (qv) { const x = qv[i]; if (x === x) qty += x; }
+    if (ocodes) { const oo = ocodes[i]; if (oo !== lastO) { ords++; lastO = oo; } }
+    const d = dv ? dv[i] : 0;
+    if (d) { if (d < fd) fd = d; if (d > ld) ld = d; if (wantDay) days.add(d); if (!mDate) mDate = d; }
+    if (d >= latestD) { latestD = d; latestI = i; }
+    if (splitCol) sp.add(attrValue(splitCol, i));
+    for (let j = 0; j < attrs.length; j++) { const c = attrs[j]; if (c.type === 'num') { const x = c.vals[i]; if (x === x) attrSums[j] += x; } else if (merged) attrSets[j].add(attrValue(c, i)); }
+  }
+  flush();
+  // 會員名單依消費金額由高到低
+  if (isMember && av && want.has('amt')) { const ai = header.indexOf('消費金額'); packs.forEach(a => a.sort((x, y) => y[ai] - x[ai])); }
+  if (packs.size > 1) { const sorted = new Map([...packs.entries()].sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'zh-Hant'))); return { header, packs: sorted, level }; }
+  return { header, packs, level };
+}
+function csvCell(v) { if (v == null) return ''; const s = String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+function toCSV(header, rows) {
+  const parts = ['\uFEFF' + header.map(csvCell).join(',') + '\r\n']; let buf = [];
+  for (let r = 0; r < rows.length; r++) { buf.push(rows[r].map(csvCell).join(',')); if (buf.length >= 20000) { parts.push(buf.join('\r\n') + '\r\n'); buf = []; } }
+  if (buf.length) parts.push(buf.join('\r\n') + '\r\n');
+  return new Blob(parts, { type: 'text/csv;charset=utf-8' });
+}
+function saveBlob(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+const safeName = s => String(s || '空白').replace(/[\\\/:*?"<>|\[\]]/g, '_').slice(0, 80);
+function sheetName(s, used) { let b = String(s || '空白').replace(/[\\\/?*\[\]:]/g, '_').slice(0, 28) || '工作表'; let n = b, k = 2; while (used.has(n)) n = b.slice(0, 25) + '_' + (k++); used.add(n); return n; }
+async function writeXLSX(sheets, fname) {
+  await needXLSX();
+  const wb = XLSX.utils.book_new(), used = new Set();
+  for (const [name, header, rows] of sheets) {
+    const MAX = 1048575;
+    for (let p = 0; p * MAX < Math.max(rows.length, 1); p++) {
+      const chunk = rows.slice(p * MAX, (p + 1) * MAX);
+      const ws = XLSX.utils.aoa_to_sheet([header].concat(chunk));
+      XLSX.utils.book_append_sheet(wb, ws, sheetName(p ? name + '_' + (p + 1) : name, used));
+    }
+  }
+  XLSX.writeFile(wb, fname, { compression: true });
+}
+function defaultFileName() { const d = new Date(); return S.out.name || `受眾_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`; }
+async function doDownload() {
+  if (!RES || !RES.rows) return toast('目前沒有符合條件的資料');
+  const btn = $('#out-dl'); btn.disabled = true; btn.textContent = '產生中…';
+  await sleep(30);
+  try {
+    const t0 = performance.now();
+    const { header, packs, level } = buildOutput();
+    const base = safeName(defaultFileName());
+    const total = [...packs.values()].reduce((s, a) => s + a.length, 0);
+    if (S.out.fmt === 'xlsx') {
+      if (total > 1500000 && !confirm(`共 ${fmt(total)} 列，Excel 產生會很慢也可能讓瀏覽器記憶體不足，建議改用 CSV。仍要繼續嗎？`)) return;
+      const sheets = [...packs.entries()].map(([k, rows]) => [k === '' ? '名單' : k, header, rows]);
+      await writeXLSX(sheets, base + '.xlsx');
+    } else if (packs.size <= 1) {
+      saveBlob(toCSV(header, [...packs.values()][0] || []), base + '.csv');
+    } else {
+      await needZip();
+      const zip = new JSZip();
+      const used = new Set();
+      packs.forEach((rows, k) => { let n = safeName(k), j = 2; while (used.has(n)) n = safeName(k) + '_' + (j++); used.add(n); zip.file(`${base}_${n}.csv`, toCSV(header, rows)); });
+      saveBlob(await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' }), base + '.zip');
+    }
+    toast(`已下載 ${packs.size > 1 ? packs.size + ' 包、' : ''}${fmt(total)} 列（${Math.round(performance.now() - t0)} ms）`);
+  } catch (e) { alert('下載失敗：' + e.message); }
+  finally { btn.disabled = false; btn.textContent = '下載'; }
+}
+async function copyIds() {
+  const mc = roleCol('member'); if (!mc || !RES || !RES.aud) return toast('資料沒有會員編號欄');
+  const out = []; const aud = RES.aud; for (let m = 0; m < aud.length; m++) if (aud[m] && m !== DB.emptyM) out.push(mc.dict[m]);
+  try { await navigator.clipboard.writeText(out.join('\n')); toast(`已複製 ${fmt(out.length)} 個會員編號`); } catch (e) { toast('瀏覽器不允許複製，請改用下載'); }
+}
+function renderPreview() {
+  const box = $('#out-prev'); if (!box || !RES) return;
+  try {
+    const { header, packs, level } = buildOutput(15);
+    const lvName = { member: '會員名單', order: '訂單明細', row: '交易明細' }[level];
+    const total = S.out.level === 'member' ? RES.mem : (S.out.level === 'order' ? RES.ord : RES.rows);
+    const first = [...packs.entries()][0];
+    $('#out-info').textContent = `${lvName}：約 ${fmt(level === 'member' ? RES.mem : level === 'order' ? RES.ord : RES.rows)} 列` + (S.out.split ? `，依「${S.out.split}」分包` : '') + (level !== S.out.level ? '（資料缺少對應欄位，已自動改用' + lvName + '）' : '');
+    box.innerHTML = first ? `<div class="tbl"><table><thead><tr>${S.out.split ? '<th>包</th>' : ''}${header.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${first[1].map(r => `<tr>${S.out.split ? `<td>${esc(first[0])}</td>` : ''}${r.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="hint">預覽前 15 列${S.out.split ? '（第一包）' : ''}</div>` : '<div class="empty">沒有符合條件的資料</div>';
+  } catch (e) { box.textContent = '預覽失敗：' + e.message; }
+}
+
+// ================= 介面：篩選條件 =================
+function colOptions(sel, filter) {
+  return DB.cols.filter(c => !filter || filter(c)).map(c => `<option value="${esc(c.name)}" ${c.name === sel ? 'selected' : ''}>${esc(c.name)}（${TYPE_NAMES[c.type]}）</option>`).join('');
+}
+function newCond(colName) {
+  const col = DB.byName.get(colName) || DB.cols[0];
+  const c = { col: col.name };
+  if (col.type === 'cat') { c.op = 'in'; c.vals = []; c.text = ''; } else if (col.type === 'num') { c.op = 'range'; c.min = ''; c.max = ''; } else { c.op = 'date'; c.from = ''; c.to = ''; }
+  return c;
+}
+function condHTML(c, path, i) {
+  const col = DB.byName.get(c.col);
+  let ed = '';
+  if (!col) ed = `<span class="muted">欄位「${esc(c.col)}」不在目前資料中</span>`;
+  else if (col.type === 'cat') {
+    ed = `<select data-f="op"><option value="in" ${c.op === 'in' ? 'selected' : ''}>是其中之一</option><option value="notin" ${c.op === 'notin' ? 'selected' : ''}>排除這些值</option><option value="has" ${c.op === 'has' ? 'selected' : ''}>文字包含</option><option value="nothas" ${c.op === 'nothas' ? 'selected' : ''}>文字不包含</option></select>`;
+    if (c.op === 'in' || c.op === 'notin') {
+      c.vals = c.vals || [];
+      const chips = c.vals.slice(0, 6).map((v, k) => `<span class="chip ${c.op === 'notin' ? 'ex' : ''}"><span title="${esc(v)}">${esc(v || '（空白）')}</span><i data-rm="${k}">✕</i></span>`).join('');
+      ed += chips + (c.vals.length > 6 ? `<span class="chip">+${fmt(c.vals.length - 6)}</span>` : '') + `<button class="sm" data-pick>${c.vals.length ? '編輯' : '選擇值'}</button>` + (c.vals.length ? `<button class="sm ghost" data-f="clearvals">清空</button>` : '');
+    } else ed += `<input type="text" data-f="text" value="${esc(c.text || '')}" placeholder="關鍵字，多個用逗號分隔（任一符合）" style="min-width:260px">`;
+  } else if (col.type === 'num') {
+    ed = `<input type="number" data-f="min" value="${esc(c.min ?? '')}" placeholder="最小"> ～ <input type="number" data-f="max" value="${esc(c.max ?? '')}" placeholder="最大">`;
+  } else {
+    ed = `<input type="date" data-f="from" value="${esc(c.from || '')}"> ～ <input type="date" data-f="to" value="${esc(c.to || '')}">
+      <button class="sm" data-quick="ytd">今年</button><button class="sm" data-quick="lastm">上個月</button><button class="sm" data-quick="d30">近 30 天</button><button class="sm" data-quick="d90">近 90 天</button><button class="sm" data-quick="ly">去年</button>`;
+  }
+  return `<div class="cond" data-path="${path}" data-i="${i}"><span class="and">${i ? '且' : ''}</span><select data-f="col">${colOptions(c.col)}</select>${ed}<button class="ghost" data-del title="刪除條件">✕</button></div>`;
+}
+function condListHTML(list, path) {
+  return list.map((c, i) => condHTML(c, path, i)).join('') + `<div class="row"><button class="sm" data-addcond="${path}">＋ 新增條件</button></div>`;
+}
+function renderFilter() {
+  const box = $('#filter-body');
+  if (!DB) { box.innerHTML = '<div class="empty">請先載入資料</div>'; return; }
+  const hasM = !!roleCol('member');
+  const A = S.agg;
+  const num = (k, ph) => `<input type="number" data-agg="${k}" value="${esc(A[k] ?? '')}" placeholder="${ph}">`;
+  const dt = k => `<input type="date" data-agg="${k}" value="${esc(A[k] || '')}">`;
+  const ao = S.allOf;
+  const presets = loadPresets();
+  box.innerHTML = `
+  <h3>交易條件 <small>先篩出符合的交易，再計算會員</small></h3>
+  <div id="conds-main">${condListHTML(S.conds, 'main')}</div>
+  ${hasM ? `
+  <h3>會員條件 <small>以上方篩出的交易，計算每位會員</small></h3>
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(400px,1fr))">
+    <div class="pair"><span>消費金額</span>${num('amtMin', '最小')} ～ ${num('amtMax', '最大')}</div>
+    <div class="pair"><span>訂單數</span>${num('ordMin', '最少')} ～ ${num('ordMax', '最多')}</div>
+    <div class="pair"><span>購買天數</span>${num('dayMin', '最少')} ～ ${num('dayMax', '最多')}</div>
+    <div class="pair"><span>首次購買日</span>${dt('firstFrom')} ～ ${dt('firstTo')}</div>
+    <div class="pair"><span>最近購買日</span>${dt('lastFrom')} ～ ${dt('lastTo')}</div>
+  </div>
+  <h3>同時購買 <small>會員必須每一個勾選的值都買過（例如中文書和文具都有買）</small></h3>
+  <div class="cond" data-path="allof" data-i="0"><select data-f="aocol"><option value="">（不使用）</option>${colOptions(ao.col, c => c.type === 'cat')}</select>
+    ${ao.col ? ao.vals.slice(0, 8).map((v, k) => `<span class="chip"><span>${esc(v)}</span><i data-rm="${k}">✕</i></span>`).join('') + (ao.vals.length > 8 ? `<span class="chip">+${ao.vals.length - 8}</span>` : '') + `<button class="sm" data-pick>${ao.vals.length ? '編輯' : '選擇值'}</button>` : ''}
+  </div>
+  <h3>附加條件組 <small>判斷會員在其他期間或其他品類的購買紀錄</small></h3>
+  ${S.groups.map((g, k) => `<div class="group ${g.type}"><div class="row"><select data-gtype="${k}"><option value="must" ${g.type === 'must' ? 'selected' : ''}>會員必須「也有」一筆交易符合以下全部條件</option><option value="exclude" ${g.type === 'exclude' ? 'selected' : ''}>排除「有任何」交易符合以下全部條件的會員</option></select><button class="ghost" data-gdel="${k}">刪除此組</button></div>${condListHTML(g.conds, 'g' + k)}</div>`).join('')}
+  <div class="row"><button class="sm" data-gadd="must">＋ 必須也符合</button><button class="sm" data-gadd="exclude">＋ 排除條件</button>
+  <span class="hint">例：交易條件選 2022–2025 年，再加「排除：2026 年有購買」，就是流失客名單</span></div>` : '<p class="hint">資料中沒有會員編號欄，會員條件無法使用。可到「欄位設定」指定會員編號欄。</p>'}
+  <h3>條件組合 <small>存起來下次直接套用</small></h3>
+  <div class="row"><select id="pre-sel"><option value="">（選擇已存的條件）</option>${Object.keys(presets).map(n => `<option>${esc(n)}</option>`).join('')}</select>
+    <button class="sm" id="pre-load">套用</button><button class="sm" id="pre-del">刪除</button>
+    <input type="text" id="pre-name" placeholder="名稱，例如 1月舊客喚醒A組"><button class="sm" id="pre-save">儲存目前條件</button>
+    <button class="sm" id="clear-all" style="margin-left:auto">清除全部條件</button></div>`;
+}
+function loadPresets() { try { return JSON.parse(localStorage.getItem('ap_presets') || '{}'); } catch (e) { return {}; } }
+function quickRange(kind) {
+  const mx = DB.dmax ? new Date(d2s(DB.dmax)) : new Date();
+  const f = d => d.toISOString().slice(0, 10), y = mx.getFullYear(), m = mx.getMonth();
+  const utc = (Y, M, D) => new Date(Date.UTC(Y, M, D));
+  if (kind === 'ytd') return [f(utc(y, 0, 1)), f(utc(y, m, mx.getDate()))];
+  if (kind === 'ly') return [f(utc(y - 1, 0, 1)), f(utc(y - 1, 11, 31))];
+  if (kind === 'lastm') return [f(utc(y, m - 1, 1)), f(utc(y, m, 0))];
+  const days = kind === 'd30' ? 30 : 90; const end = utc(y, m, mx.getDate()); const st = new Date(end - (days - 1) * 864e5); return [f(st), f(end)];
+}
+
+// ================= 選值視窗 =================
+let PK = null;
+function openPicker(path, i) {
+  const c = getList(path)[i]; const col = DB.byName.get(c.col); if (!col || col.type !== 'cat') return;
+  const list = getList(path);
+  const t0 = performance.now();
+  const mask = path === 'allof' ? computeMask(S.conds) : computeMask(list, i);
+  const cnt = new Uint32Array(col.dict.length), cd = col.codes;
+  for (let k = 0; k < DB.n; k++) if (mask[k]) cnt[cd[k]]++;
+  const order = []; for (let v = 0; v < cnt.length; v++) if (cnt[v]) order.push(v);
+  order.sort((a, b) => cnt[b] - cnt[a]);
+  PK = { path, i, col, cnt, order, sel: new Set(c.vals), q: '', ms: performance.now() - t0 };
+  $('#m-title').textContent = `選擇「${col.name}」的值`;
+  $('#m-body').innerHTML = `<div class="row"><input type="text" id="pk-q" placeholder="搜尋（可輸入部分文字）" style="flex:1"><button class="sm" id="pk-all">全選搜尋結果</button><button class="sm" id="pk-none">全部取消</button></div>
+    <div class="hint" id="pk-info"></div><div class="vlist" id="pk-list"></div>
+    <details style="margin-top:10px"><summary class="hint" style="cursor:pointer">貼上清單（一行一個，例如會員編號、商品編號）</summary><textarea id="pk-paste" placeholder="每行一個值，也可用逗號或 Tab 分隔"></textarea><div class="row"><button class="sm" id="pk-paste-add">加入清單中的值</button><span class="hint" id="pk-paste-info"></span></div></details>`;
+  $('#m-foot').innerHTML = `<span class="hint" id="pk-selinfo" style="margin-right:auto"></span><button id="pk-cancel">取消</button><button class="pri" id="pk-ok">套用</button>`;
+  $('#modal').classList.add('on');
+  renderPickList();
+  setTimeout(() => $('#pk-q').focus(), 50);
+}
+function renderPickList() {
+  const { col, cnt, order, sel } = PK; const q = PK.q.toLowerCase();
+  let items = q ? order.filter(v => String(col.dict[v]).toLowerCase().includes(q)) : order;
+  // 已選但目前條件下沒有資料的值也列出
+  const idx = colIndex(col); const extra = [...sel].filter(s => { const k = idx.get(s); return k === undefined || !cnt[k]; });
+  PK.items = items;
+  const show = items.slice(0, 300);
+  $('#pk-info').textContent = `${fmt(items.length)} 個值${items.length > 300 ? '，只列出前 300 個，請用搜尋縮小範圍' : ''}（數字為在其他條件下的交易列數）`;
+  $('#pk-list').innerHTML = extra.map(s => `<label><span class="v"><input type="checkbox" data-pv="${esc(s)}" checked> ${esc(s || '（空白）')}</span><span class="c">0</span></label>`).join('') +
+    show.map(v => { const s = col.dict[v]; return `<label><span class="v"><input type="checkbox" data-pv="${esc(s)}" ${sel.has(s) ? 'checked' : ''}> ${esc(s || '（空白）')}</span><span class="c">${fmt(cnt[v])}</span></label>`; }).join('');
+  $('#pk-selinfo').textContent = `已選 ${fmt(sel.size)} 個`;
+}
+function closePicker() { $('#modal').classList.remove('on'); PK = null; }
+
+// ================= 介面：分析與輸出 =================
+function renderAna() {
+  const box = $('#ana-body');
+  if (!DB) { box.innerHTML = '<div class="empty">請先載入資料</div>'; return; }
+  const cats = DB.cols.filter(c => c.type === 'cat' && c.name !== DB.roles.member && c.name !== DB.roles.order);
+  if (!S.ana.dims) S.ana.dims = cats.filter(c => /類別|品類|商品名稱|品名|分類/.test(c.name)).map(c => c.name).slice(0, 3);
+  box.innerHTML = `<div class="row"><b style="font-size:13px">分析維度：</b><div class="checks">${cats.map(c => `<label><input type="checkbox" data-adim="${esc(c.name)}" ${S.ana.dims.includes(c.name) ? 'checked' : ''}>${esc(c.name)} <span class="tag">${fmt(c.dict.length)}</span></label>`).join('')}</div></div>
+  <div class="row">
+    <label><input type="radio" name="ascope" value="match" ${S.ana.scope === 'match' ? 'checked' : ''}> 只看符合條件的交易</label>
+    <label><input type="radio" name="ascope" value="member" ${S.ana.scope === 'member' ? 'checked' : ''}> 受眾在期間內的所有消費 <span class="hint">（只套用日期條件，看受眾還買了什麼）</span></label>
+  </div>
+  <div class="row">排序 <select id="a-sort"><option value="mem" ${S.ana.sort !== 'amt' && S.ana.sort !== 'ord' ? 'selected' : ''}>人數</option><option value="ord" ${S.ana.sort === 'ord' ? 'selected' : ''}>訂單數</option><option value="amt" ${S.ana.sort === 'amt' ? 'selected' : ''}>金額</option></select>
+    顯示前 <select id="a-top">${[10, 30, 50, 100, 300].map(n => `<option ${+S.ana.top === n ? 'selected' : ''}>${n}</option>`).join('')}</select> 名
+    <label><input type="checkbox" id="a-auto" ${S.ana.auto ? 'checked' : ''}> 條件變更時自動更新</label><button class="sm" id="a-run">更新分析</button><span class="hint" id="ana-ms"></span>
+    <span class="hint" style="margin-left:auto">點表格中的列可直接加入篩選條件</span></div>
+  <div class="ana-grid" id="ana-tables"></div>`;
+}
+function renderOut() {
+  const box = $('#out-body');
+  if (!DB) { box.innerHTML = '<div class="empty">請先載入資料</div>'; return; }
+  const o = S.out, hasM = !!roleCol('member'), hasO = !!roleCol('order');
+  const others = DB.cols.filter(c => c.name !== DB.roles.member);
+  const ocols = DB.cols.filter(c => ![DB.roles.member, DB.roles.order, DB.roles.date, DB.roles.amount, DB.roles.qty].includes(c.name));
+  const ck = (arr, name, key) => `<label><input type="checkbox" data-ock="${key}" value="${esc(name)}" ${arr.includes(name) ? 'checked' : ''}>${esc(name)}</label>`;
+  box.innerHTML = `
+  <div class="row"><b style="font-size:13px">打包內容：</b>
+    <label><input type="radio" name="olevel" value="member" ${o.level === 'member' ? 'checked' : ''} ${hasM ? '' : 'disabled'}> 會員名單（一人一列）</label>
+    <label><input type="radio" name="olevel" value="order" ${o.level === 'order' ? 'checked' : ''} ${hasO ? '' : 'disabled'}> 訂單明細（一單一列）</label>
+    <label><input type="radio" name="olevel" value="row" ${o.level === 'row' ? 'checked' : ''}> 交易明細（原始列）</label></div>
+  ${o.level === 'member' ? `
+    <div class="row"><span class="hint" style="width:70px">計算欄位</span><div class="checks">${MCOLS.map(([k, l]) => `<label><input type="checkbox" data-ock="mcols" value="${k}" ${o.mcols.includes(k) ? 'checked' : ''}>${l}</label>`).join('')}</div></div>
+    <div class="row"><span class="hint" style="width:70px">附帶欄位</span><div class="checks">${others.map(c => ck(o.attrs, c.name, 'attrs')).join('')}</div></div>
+    <div class="row"><span class="hint" style="width:70px">多個值時</span><label><input type="radio" name="amode" value="latest" ${o.attrMode !== 'merge' ? 'checked' : ''}> 取最近一筆交易的值</label><label><input type="radio" name="amode" value="merge" ${o.attrMode === 'merge' ? 'checked' : ''}> 合併所有不重複的值（用 / 分隔）</label><span class="hint">數值欄一律加總</span></div>`
+  : o.level === 'order' ? `
+    <div class="row"><span class="hint" style="width:70px">固定欄位</span><span class="hint">訂單編號、會員編號、訂單日期、訂單金額、品項列數${roleCol('qty') ? '、購買數量' : ''}</span></div>
+    <div class="row"><span class="hint" style="width:70px">附帶欄位</span><div class="checks">${ocols.map(c => ck(o.ocols, c.name, 'ocols')).join('')}</div></div>
+    <div class="row"><span class="hint" style="width:70px">多個值時</span><label><input type="radio" name="amode" value="latest" ${o.attrMode !== 'merge' ? 'checked' : ''}> 取其中一筆的值</label><label><input type="radio" name="amode" value="merge" ${o.attrMode === 'merge' ? 'checked' : ''}> 合併所有不重複的值</label></div>`
+  : `<div class="row"><span class="hint" style="width:70px">輸出欄位</span><div class="checks">${DB.cols.map(c => ck(o.rcols, c.name, 'rcols')).join('')}</div></div><div class="hint">都不勾等於輸出全部欄位</div>`}
+  <div class="row"><b style="font-size:13px">分包：</b><select id="o-split"><option value="">不分包</option>${colOptions(o.split, c => c.type === 'cat' && c.name !== DB.roles.member && c.name !== DB.roles.order)}</select>
+    <span class="hint">例如依「類別1-2」分包：每個類別一包，會員買過幾個類別就會出現在幾包。Excel 一包一個工作表；CSV 會打包成 zip。</span></div>
+  <div class="row"><b style="font-size:13px">格式：</b><label><input type="radio" name="ofmt" value="csv" ${o.fmt !== 'xlsx' ? 'checked' : ''}> CSV</label><label><input type="radio" name="ofmt" value="xlsx" ${o.fmt === 'xlsx' ? 'checked' : ''}> Excel (.xlsx)</label>
+    <label class="hint" ${o.fmt === 'xlsx' ? 'style="display:none"' : ''}><input type="checkbox" id="o-idtext" ${o.idText ? 'checked' : ''}> 編號以文字輸出（避免 Excel 開 CSV 時變成科學記號或去掉開頭的 0）</label></div>
+  <div class="row"><b style="font-size:13px">檔名：</b><input type="text" id="o-name" value="${esc(o.name)}" placeholder="${esc(defaultFileName())}" style="width:280px">
+    <button class="pri" id="out-dl">下載</button>${hasM ? '<button id="out-copy">複製會員編號</button>' : ''}<span class="hint" id="out-info"></span></div>
+  <div id="out-prev"></div>`;
+}
+function renderCols() {
+  const box = $('#cols-body');
+  if (!DB) { box.innerHTML = '載入資料後可在這裡調整欄位類型與用途'; box.className = 'empty'; return; }
+  box.className = '';
+  const roleOf = n => Object.keys(ROLE_NAMES).find(k => DB.roles[k] === n) || '';
+  box.innerHTML = `<div class="tbl"><table><thead><tr><th>欄位</th><th>類型</th><th>用途</th><th class="n">不重複值</th><th>範例</th></tr></thead><tbody>${DB.cols.map(c => `<tr><td>${esc(c.name)}</td>
+    <td><select data-ctype="${esc(c.name)}">${Object.entries(TYPE_NAMES).map(([k, l]) => `<option value="${k}" ${c.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+    <td><select data-crole="${esc(c.name)}"><option value="">一般欄位</option>${Object.entries(ROLE_NAMES).map(([k, l]) => `<option value="${k}" ${roleOf(c.name) === k ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
+    <td class="n">${c.type === 'cat' ? fmt(c.dict.length) : ''}</td><td class="muted">${esc(sampleVals(c))}</td></tr>`).join('')}</tbody></table></div>
+    <p class="hint">類別：可勾選值、文字搜尋，也可拿來分包和分析。數值：可設定範圍並加總。日期：可設定期間。編號類欄位（會員編號、訂單編號、商品編號）請維持「類別」。</p>`;
+}
+function sampleVals(c) { const out = []; for (let i = 0; i < DB.n && out.length < 3; i += Math.max(1, Math.floor(DB.n / 7))) out.push(attrValue(c, i)); return out.join('、'); }
+function convertCol(c, t) {
+  if (c.type === t) return;
+  const N = DB.n;
+  if (c.type !== 'cat') { // 先轉成類別
+    const map = new Map(), dict = [], codes = new Uint32Array(N);
+    for (let i = 0; i < N; i++) { const s = c.type === 'date' ? d2s(c.vals[i]) : (isNaN(c.vals[i]) ? '' : String(c.vals[i])); let k = map.get(s); if (k === undefined) { k = dict.length; dict.push(s); map.set(s, k); } codes[i] = k; }
+    c.codes = dict.length < 65536 ? Uint16Array.from(codes) : codes; c.dict = dict; c.vals = undefined; c.type = 'cat'; c._idx = null;
+  }
+  if (t === 'cat') return;
+  const dv = c.dict.map(s => t === 'num' ? (s === '' ? NaN : +String(s).replace(/[,\s$NT]/g, '')) : s2dLoose(String(s)));
+  const vals = t === 'num' ? new Float64Array(N) : new Int32Array(N);
+  for (let i = 0; i < N; i++) vals[i] = dv[c.codes[i]];
+  c.vals = vals; c.codes = undefined; c.dict = undefined; c._idx = null; c.type = t;
+}
+
+function afterLoad() {
+  const f = DB.files || [];
+  $('#dsinfo').textContent = `${fmt(DB.n)} 列 · ${DB.cols.length} 個欄位 · ${f.length} 個檔案` + (DB.dmax ? ` · ${d2s(DB.dmin)} ～ ${d2s(DB.dmax)}` : '');
+  $('#src-sum').textContent = f.map(x => x.name).slice(0, 4).join('、') + (f.length > 4 ? ` 等 ${f.length} 個` : '');
+  // 清掉指向不存在欄位的分析／輸出設定
+  S.out.attrs = S.out.attrs.filter(n => DB.byName.has(n)); S.out.ocols = S.out.ocols.filter(n => DB.byName.has(n)); S.out.rcols = S.out.rcols.filter(n => DB.byName.has(n));
+  if (S.out.split && !DB.byName.has(S.out.split)) S.out.split = '';
+  if (S.ana.dims) S.ana.dims = S.ana.dims.filter(n => DB.byName.has(n));
+  if (S.ana.dims && !S.ana.dims.length) S.ana.dims = null;
+  if (!S.conds.length && DB.roles.date) S.conds.push(newCond(DB.roles.date));
+  if (S.out.level === 'member' && !roleCol('member')) S.out.level = roleCol('order') ? 'order' : 'row';
+  renderAll(); run();
+}
+function renderAll() { renderCols(); renderFilter(); renderAna(); renderOut(); }
+
+// ================= 事件 =================
+document.addEventListener('click', async e => {
+  const t = e.target;
+  const tab = t.closest('.tabs button');
+  if (tab) { $$('.tabs button').forEach(b => b.classList.toggle('on', b === tab)); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + tab.dataset.tab)); return; }
+  if (t.id === 'm-x' || t.id === 'pk-cancel' || t.id === 'modal') { closePicker(); return; }
+  if (t.id === 'pk-ok') { const c = getList(PK.path)[PK.i]; c.vals = [...PK.sel]; closePicker(); renderFilter(); scheduleRun(0); return; }
+  if (t.id === 'pk-all') { PK.items.forEach(v => PK.sel.add(PK.col.dict[v])); renderPickList(); return; }
+  if (t.id === 'pk-none') { PK.sel.clear(); renderPickList(); return; }
+  if (t.id === 'pk-paste-add') {
+    const vals = $('#pk-paste').value.split(/[\n,\t]/).map(s => s.trim()).filter(Boolean);
+    const idx = colIndex(PK.col); let hit = 0; vals.forEach(v => { PK.sel.add(v); if (idx.has(v)) hit++; });
+    $('#pk-paste-info').textContent = `加入 ${fmt(vals.length)} 個，其中 ${fmt(hit)} 個在資料中找得到`; renderPickList(); return;
+  }
+  const cond = t.closest('.cond');
+  if (cond) {
+    const path = cond.dataset.path, i = +cond.dataset.i, list = getList(path);
+    if (t.matches('[data-del]')) { list.splice(i, 1); renderFilter(); scheduleRun(0); return; }
+    if (t.matches('[data-pick]')) { openPicker(path, i); return; }
+    if (t.matches('[data-rm]')) { list[i].vals.splice(+t.dataset.rm, 1); renderFilter(); scheduleRun(0); return; }
+    if (t.matches('[data-f=clearvals]')) { list[i].vals = []; renderFilter(); scheduleRun(0); return; }
+    if (t.matches('[data-quick]')) { const [a, b] = quickRange(t.dataset.quick); list[i].from = a; list[i].to = b; renderFilter(); scheduleRun(0); return; }
+  }
+  if (t.matches('[data-addcond]')) { const list = getList(t.dataset.addcond); list.push(newCond(DB.roles.date && list.length === 0 ? DB.roles.date : (S.ana.dims && S.ana.dims[0]) || DB.cols[0].name)); renderFilter(); return; }
+  if (t.matches('[data-gadd]')) { S.groups.push({ type: t.dataset.gadd, conds: [newCond(DB.roles.date || DB.cols[0].name)] }); renderFilter(); return; }
+  if (t.matches('[data-gdel]')) { S.groups.splice(+t.dataset.gdel, 1); renderFilter(); scheduleRun(0); return; }
+  if (t.id === 'clear-all') { if (!confirm('清除所有篩選條件？')) return; Object.assign(S, { conds: DB.roles.date ? [newCond(DB.roles.date)] : [], agg: {}, allOf: { col: '', op: 'in', vals: [] }, groups: [] }); renderFilter(); scheduleRun(0); return; }
+  if (t.id === 'pre-save') { const n = $('#pre-name').value.trim(); if (!n) return toast('請輸入名稱'); const p = loadPresets(); p[n] = JSON.parse(JSON.stringify({ conds: S.conds, agg: S.agg, allOf: S.allOf, groups: S.groups })); localStorage.setItem('ap_presets', JSON.stringify(p)); renderFilter(); toast('已儲存「' + n + '」'); return; }
+  if (t.id === 'pre-load') { const n = $('#pre-sel').value; const p = loadPresets()[n]; if (!p) return; Object.assign(S, JSON.parse(JSON.stringify(p))); renderFilter(); scheduleRun(0); toast('已套用「' + n + '」'); return; }
+  if (t.id === 'pre-del') { const n = $('#pre-sel').value; if (!n || !confirm('刪除「' + n + '」？')) return; const p = loadPresets(); delete p[n]; localStorage.setItem('ap_presets', JSON.stringify(p)); renderFilter(); return; }
+  const addRow = t.closest('tr[data-add-col]');
+  if (addRow) {
+    const col = addRow.dataset.addCol, val = addRow.dataset.addVal;
+    let c = S.conds.find(x => x.col === col && x.op === 'in');
+    if (!c) { c = newCond(col); S.conds.push(c); }
+    if (!c.vals.includes(val)) c.vals.push(val);
+    renderFilter(); scheduleRun(0); toast(`已加入條件：${col} = ${val || '（空白）'}`); return;
+  }
+  if (t.matches('[data-ana-dl]')) { downloadAna(t.dataset.anaDl, t.dataset.f); return; }
+  if (t.id === 'a-run') { analyze(); return; }
+  if (t.id === 'out-dl') { doDownload(); return; }
+  if (t.id === 'out-copy') { copyIds(); return; }
+  if (t.id === 'g-test') { cloudTest(); return; }
+  if (t.id === 'g-list') { cloudList(); return; }
+  if (t.id === 'g-load') { cloudLoadSelected(); return; }
+  if (t.id === 'db-clear') { if (!confirm('清除瀏覽器中儲存的資料？（條件設定會保留）')) return; { const d = await idb(); await new Promise(r => { const tx = d.transaction('kv', 'readwrite'); tx.objectStore('kv').clear(); tx.oncomplete = r; }); } DB = null; RES = null; location.reload(); return; }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'pk-q') { PK.q = t.value; renderPickList(); return; }
+  const cond = t.closest('.cond');
+  if (cond && t.dataset.f && ['text', 'min', 'max', 'from', 'to'].includes(t.dataset.f)) { getList(cond.dataset.path)[+cond.dataset.i][t.dataset.f] = t.value; scheduleRun(350); return; }
+  if (t.dataset.agg) { S.agg[t.dataset.agg] = t.value; scheduleRun(350); return; }
+  if (t.id === 'o-name') { S.out.name = t.value.trim(); saveState(); return; }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.pv !== undefined && PK) { t.checked ? PK.sel.add(t.dataset.pv) : PK.sel.delete(t.dataset.pv); $('#pk-selinfo').textContent = `已選 ${fmt(PK.sel.size)} 個`; return; }
+  const cond = t.closest('.cond');
+  if (cond) {
+    const path = cond.dataset.path, i = +cond.dataset.i, list = getList(path);
+    if (t.dataset.f === 'col') { list[i] = newCond(t.value); renderFilter(); scheduleRun(0); return; }
+    if (t.dataset.f === 'op') { const c = list[i], wasSet = ['in', 'notin'].includes(c.op), isSet = ['in', 'notin'].includes(t.value); c.op = t.value; if (wasSet !== isSet) { c.vals = c.vals || []; } renderFilter(); scheduleRun(0); return; }
+    if (t.dataset.f === 'aocol') { S.allOf = { col: t.value, op: 'in', vals: [] }; renderFilter(); scheduleRun(0); return; }
+  }
+  if (t.dataset.gtype !== undefined) { S.groups[+t.dataset.gtype].type = t.value; renderFilter(); scheduleRun(0); return; }
+  if (t.dataset.adim !== undefined) { const n = t.dataset.adim; S.ana.dims = S.ana.dims.filter(x => x !== n); if (t.checked) S.ana.dims.push(n); saveState(); analyze(); return; }
+  if (t.name === 'ascope') { S.ana.scope = t.value; saveState(); analyze(); return; }
+  if (t.id === 'a-sort') { S.ana.sort = t.value; saveState(); analyze(); return; }
+  if (t.id === 'a-top') { S.ana.top = +t.value; saveState(); analyze(); return; }
+  if (t.id === 'a-auto') { S.ana.auto = t.checked; saveState(); return; }
+  if (t.name === 'olevel') { S.out.level = t.value; renderOut(); renderPreview(); saveState(); return; }
+  if (t.name === 'amode') { S.out.attrMode = t.value; renderPreview(); saveState(); return; }
+  if (t.name === 'ofmt') { S.out.fmt = t.value; renderOut(); renderPreview(); saveState(); return; }
+  if (t.id === 'o-idtext') { S.out.idText = t.checked; renderPreview(); saveState(); return; }
+  if (t.id === 'o-split') { S.out.split = t.value; renderPreview(); saveState(); return; }
+  if (t.dataset.ock) { const k = t.dataset.ock, arr = S.out[k]; const i = arr.indexOf(t.value); if (t.checked && i < 0) arr.push(t.value); if (!t.checked && i >= 0) arr.splice(i, 1); renderPreview(); saveState(); return; }
+  if (t.dataset.ctype) { const c = DB.byName.get(t.dataset.ctype); convertCol(c, t.value); afterSchemaChange(); return; }
+  if (t.dataset.crole !== undefined) { const name = t.dataset.crole; for (const k of Object.keys(ROLE_NAMES)) if (DB.roles[k] === name) DB.roles[k] = ''; if (t.value) DB.roles[t.value] = name; afterSchemaChange(); return; }
+  if (t.id === 'f-in') { localFiles(t.files); return; }
+  if (t.id === 'g-files-all') { $$('[data-gf]').forEach(x => x.checked = t.checked); return; }
+  if (['g-url', 'g-key', 'g-folder', 'g-q', 'g-auto'].includes(t.id)) { saveCfg(); return; }
+  if (t.id === 'g-latest') { saveCfg(); if (GFILES.length) cloudList(); return; }
+});
+function afterSchemaChange() {
+  const mc = roleCol('member'), oc = roleCol('order');
+  if (mc && mc.type !== 'cat') convertCol(mc, 'cat'); if (oc && oc.type !== 'cat') convertCol(oc, 'cat');
+  buildPerm(); dateRange(); renderAll(); run(); cacheSave();
+}
+function downloadAna(name, f) {
+  const r = ANA_CACHE[name], col = DB.byName.get(name); if (!r || !col) return;
+  const header = [name].concat(r.hasM ? ['人數', '人數占比'] : [], ['訂單數'], r.hasA ? ['金額', '金額占比'] : [], r.hasQ ? ['數量'] : []);
+  const rows = r.list.map(v => [col.dict[v]].concat(r.hasM ? [r.mem[v], r.totM ? +(r.mem[v] / r.totM).toFixed(4) : ''] : [], [r.ord[v]], r.hasA ? [Math.round(r.amt[v]), r.totA ? +(r.amt[v] / r.totA).toFixed(4) : ''] : [], r.hasQ ? [r.qty[v]] : []));
+  const fn = safeName(`受眾分析_${name}_${defaultFileName()}`);
+  if (f === 'xlsx') writeXLSX([[name, header, rows]], fn + '.xlsx'); else saveBlob(toCSV(header, rows), fn + '.csv');
+}
+
+// ================= 本機檔案 =================
+async function localFiles(fileList) {
+  const files = [...fileList]; if (!files.length) return;
+  const mode = document.querySelector('[name=f-mode]:checked').value;
+  try {
+    prog(0); log(`讀取 ${files.length} 個檔案…`);
+    const items = [];
+    for (const f of files) items.push({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()), meta: { name: f.name, size: f.size, updated: new Date(f.lastModified).toISOString(), src: 'local' } });
+    await ingest(items, mode);
+  } catch (e) { prog(null); alert('讀取失敗：' + e.message); log('錯誤：' + e.message); }
+  $('#f-in').value = '';
+}
+
+// ================= 雲端（Apps Script） =================
+function saveCfg() { Object.assign(cfg, { url: $('#g-url').value.trim(), key: $('#g-key').value, folder: $('#g-folder').value.trim(), q: $('#g-q').value.trim(), auto: $('#g-auto').checked, latest: $('#g-latest').checked }); localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }
+async function gas(params, tries = 3) {
+  if (!cfg.url) throw new Error('請先填 Apps Script 網址');
+  const u = new URL(cfg.url); Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v)); u.searchParams.set('key', cfg.key || '');
+  let err;
+  for (let k = 0; k < tries; k++) {
+    try { const r = await fetch(u.toString(), { redirect: 'follow' }); const j = await r.json(); if (!j.ok) throw Object.assign(new Error(j.error), { fatal: true }); return j; }
+    catch (e) { err = e; if (e.fatal) break; await sleep(800 * (k + 1)); }
+  }
+  throw err;
+}
+async function cloudTest() { saveCfg(); try { const j = await gas({ action: 'ping' }); toast('連線成功（' + (j.user || '') + '）'); log('Apps Script 連線成功，版本 ' + j.version); } catch (e) { alert('連線失敗：' + e.message + '\n\n請確認網址結尾是 /exec、部署存取權為「任何人」、金鑰和 SECRET 一致。'); } }
+let GFILES = [];
+/** 同名檔只留更新時間最新的一份（忽略副檔名、結尾的 (1)、大小寫） */
+const fileGroup = n => String(n).replace(/\.(csv|txt|tsv|xlsx?)$/i, '').replace(/\s*\(\d+\)$/, '').trim().toLowerCase();
+function latestOnly(files) {
+  const m = new Map();
+  for (const f of files) { const k = fileGroup(f.name), o = m.get(k); if (!o || f.updated > o.updated) m.set(k, f); }
+  return [...m.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+const useLatest = () => cfg.latest !== false;
+async function cloudList() {
+  saveCfg();
+  try {
+    $('#g-files').innerHTML = '<p class="hint">讀取檔案清單…</p>';
+    const j = await gas({ action: 'list', folder: cfg.folder || 'root', q: cfg.q || '' });
+    GFILES = useLatest() ? latestOnly(j.files) : j.files;
+    const hidden = j.files.length - GFILES.length;
+    if (!GFILES.length) { $('#g-files').innerHTML = '<p class="hint">找不到符合的檔案</p>'; return; }
+    const tot = GFILES.reduce((s, f) => s + f.size, 0);
+    $('#g-files').innerHTML = `<div class="tbl" style="margin-top:8px"><table><thead><tr><th><input type="checkbox" id="g-files-all" checked></th><th>檔名</th><th class="n">大小</th><th>更新時間</th></tr></thead><tbody>${GFILES.map((f, k) => `<tr><td><input type="checkbox" data-gf="${k}" checked></td><td>${esc(f.name)}</td><td class="n">${(f.size / 1048576).toFixed(1)} MB</td><td>${new Date(f.updated).toLocaleString()}</td></tr>`).join('')}</tbody></table></div>
+      <div class="row"><button class="pri" id="g-load">載入勾選的檔案</button><span class="hint">共 ${GFILES.length} 個、${(tot / 1048576).toFixed(1)} MB${hidden ? `（已略過 ${hidden} 份較舊的同名檔）` : ''}</span></div>`;
+  } catch (e) { $('#g-files').innerHTML = ''; alert('讀取清單失敗：' + e.message); }
+}
+async function b64ToBytes(b64) { const r = await fetch('data:application/octet-stream;base64,' + b64); return new Uint8Array(await r.arrayBuffer()); }
+async function cloudDownload(files) {
+  const CH = 8 * 1024 * 1024; const jobs = [];
+  const bufs = files.map(f => new Uint8Array(f.size));
+  files.forEach((f, fi) => { for (let s = 0; s < Math.max(f.size, 1); s += CH) jobs.push({ fi, s }); });
+  let done = 0, next = 0;
+  const work = async () => { while (next < jobs.length) { const j = jobs[next++]; const f = files[j.fi]; const r = await gas({ action: 'get', id: f.id, start: j.s, len: CH }); if (r.len) bufs[j.fi].set(await b64ToBytes(r.data), j.s); done++; prog(done / jobs.length * 0.6); } };
+  await Promise.all(Array.from({ length: Math.min(4, jobs.length) }, work));
+  return files.map((f, k) => ({ name: f.name, bytes: bufs[k], meta: { id: f.id, name: f.name, size: f.size, updated: f.updated, src: 'cloud' } }));
+}
+async function cloudLoadSelected() {
+  const sel = $$('[data-gf]').filter(x => x.checked).map(x => GFILES[+x.dataset.gf]);
+  if (!sel.length) return toast('請勾選檔案');
+  const btn = $('#g-load'); btn.disabled = true;
+  try { const t0 = performance.now(); prog(0); log(`下載 ${sel.length} 個雲端檔案…`); const items = await cloudDownload(sel); log(`下載完成（${((performance.now() - t0) / 1000).toFixed(1)} 秒），解析中…`); await ingest(items, 'replace'); }
+  catch (e) { prog(null); alert('載入失敗：' + e.message); log('錯誤：' + e.message); }
+  finally { btn.disabled = false; }
+}
+async function cloudAutoCheck() {
+  try {
+    log('檢查雲端更新…');
+    const j = await gas({ action: 'list', folder: cfg.folder || 'root', q: cfg.q || '' });
+    if (useLatest()) j.files = latestOnly(j.files);
+    const sig = fs => fs.filter(f => f.id).map(f => f.id + '|' + f.size + '|' + f.updated).sort().join(';');
+    const cur = DB ? sig(DB.files || []) : '';
+    if (j.files.length && sig(j.files) !== cur) { log('雲端檔案有更新，重新載入…'); GFILES = j.files; prog(0); const items = await cloudDownload(j.files); await ingest(items, 'replace'); }
+    else log('雲端檔案沒有變動，使用瀏覽器中的資料');
+  } catch (e) { log('自動檢查失敗：' + e.message); }
+}
+
+// ================= 啟動 =================
+(async function init() {
+  $('#g-url').value = cfg.url || ''; $('#g-key').value = cfg.key || ''; $('#g-folder').value = cfg.folder || 'root'; $('#g-q').value = cfg.q || ''; $('#g-auto').checked = !!cfg.auto; $('#g-latest').checked = cfg.latest !== false;
+  try { if (await cacheLoad()) { log('已從瀏覽器載入 ' + fmt(DB.n) + ' 列資料'); afterLoad(); } } catch (e) { log('讀取瀏覽器資料失敗：' + e.message); }
+  if (cfg.auto && cfg.url) cloudAutoCheck();
+})();
+</script>
+</body>
+</html>
